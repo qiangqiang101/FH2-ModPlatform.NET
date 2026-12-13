@@ -201,6 +201,13 @@ public sealed record MessageBoxOptions(string Key, string Title, IReadOnlyList<s
     /// </summary>
     public Action<int>? Chosen { get; init; }
 
+    /// <summary>
+    /// No Back item under the choices, for a box that only says something (its one choice "OK"). B still closes it
+    /// (<see cref="Chosen"/> gets <see cref="Back"/>). Only for a box whose choices fit one page. Platform 2.9.3 and
+    /// later; an older one shows Back anyway.
+    /// </summary>
+    public bool NoBack { get; init; }
+
     /// <summary>What <see cref="Chosen"/> gets for Back (the item, or B).</summary>
     public const int Back = -1;
 }

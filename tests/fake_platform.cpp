@@ -7,6 +7,7 @@
 // through the same native-to-managed path they do in the game.
 // Exits 0 if every fh2mod_init returned 0.
 #include "fh2mod.h"
+#include "fh2mod_hud.h"
 
 #include <windows.h>
 
@@ -131,7 +132,44 @@ int anna_add_entry(const FakeAnnaEntry* e) {
 void anna_hold_input(int) {}
 FakeAnnaApi g_anna{sizeof(FakeAnnaApi), anna_is_open, anna_uses_key, anna_add_entry, anna_hold_input};
 
+// A stand-in for the platform's HUD layer (fh2mod_hud.h, version 4): prints each call.
+int hud_add_layer(FH2Mod* m, const FH2HudLayer* l) {
+    std::printf("[platform] %s add_hud_layer parts=0x%x lease=%u\n", nm(m), l->parts, l->lease_ms);
+    if (l->on_status) l->on_status(l->user, FH2_HUD_AVAILABLE);
+    return 1;
+}
+int hud_set_state(FH2Mod*, const FH2HudState*) { return 1; }
+int hud_set_value(FH2Mod*, int, float) { return 1; }
+int hud_show(FH2Mod* m, uint32_t parts) { std::printf("[platform] %s show_hud_layer 0x%x\n", nm(m), parts); return 1; }
+int hud_pulse(FH2Mod*, int) { return 1; }
+uint32_t hud_status(FH2Mod*) { return FH2_HUD_AVAILABLE | FH2_HUD_ON_SCREEN; }
+int hud_hold(FH2Mod* m, int hold) { std::printf("[platform] %s hold_game_hud %d\n", nm(m), hold); return 1; }
+int hud_sound(FH2Mod*, uint32_t) { return 1; }
+int hud_feed(FH2Mod* m, const FH2HudFeedLine* l) {
+    std::printf("[platform] %s post_hud_feed %s: %s\n", nm(m), S(l->name), S(l->text));
+    return 1;
+}
+int hud_add_canvas(FH2Mod* m, const FH2HudCanvas* c) {
+    size_t b = 0;
+    for (const char* at = std::strstr(c->xaml, "{Binding"); at; at = std::strstr(at + 1, "{Binding")) ++b;
+    std::printf("[platform] %s add_hud_canvas numbers=%u texts=%u switches=%u bindings=%zu again=%s\n", nm(m),
+                c->numbers, c->texts, c->switches, b, c->size >= sizeof(FH2HudCanvas) && c->xaml_again ? "yes" : "no");
+    return 1;
+}
+int hud_numbers(FH2Mod* m, const float* n, uint32_t count) {
+    std::printf("[platform] %s set_hud_canvas_numbers %u first=%g\n", nm(m), count, count ? n[0] : 0.0);
+    return 1;
+}
+int hud_text(FH2Mod* m, uint32_t which, const char* t) {
+    std::printf("[platform] %s set_hud_canvas_text T%u=\"%s\"\n", nm(m), which, S(t));
+    return 1;
+}
+int hud_switches(FH2Mod* m, uint32_t s) { std::printf("[platform] %s set_hud_canvas_switches 0x%x\n", nm(m), s); return 1; }
+FH2HudInterface g_hud{sizeof(FH2HudInterface), 4, hud_add_layer, hud_set_state, hud_set_value, hud_show, hud_pulse,
+                      hud_status, hud_hold, hud_sound, hud_feed, hud_add_canvas, hud_numbers, hud_text, hud_switches};
+
 const void* api_get_interface(const char* name, uint32_t) {
+    if (name && std::strcmp(name, FH2_HUD_INTERFACE) == 0) return &g_hud;
     return name && std::strcmp(name, "FH2ANNA") == 0 && std::getenv("FH2_FAKE_ANNA") ? &g_anna : nullptr;
 }
 int api_wait_for_mods(uint32_t) { return 0; }
@@ -272,8 +310,8 @@ void api_set_tip_seen(FH2Mod* m, const char* key, int seen) {
     std::printf("[platform] %s set_tip_seen %s %d\n", nm(m), S(key), seen); }
 int api_show_message_box(FH2Mod* m, const FH2MessageBox* b) {
     if (!b || b->size < sizeof(FH2MessageBox) || !b->choice_count) return 0;
-    std::printf("[platform] %s show_message_box %s \"%s\" \"%s\" %u choices, first \"%s\", focus %u\n", nm(m), S(b->key), S(b->title),
-                S(b->message), b->choice_count, b->choices[0], b->focus);
+    std::printf("[platform] %s show_message_box %s \"%s\" \"%s\" %u choices, first \"%s\", focus %u%s\n", nm(m), S(b->key), S(b->title),
+                S(b->message), b->choice_count, b->choices[0], b->focus, b->size >= sizeof(FH2MessageBox) && b->no_back ? ", no Back" : "");
     if (b->on_choose) {   // the player picks the second choice, then backs out of another box
         b->on_choose(b->user, b->key, 1);
         b->on_choose(b->user, b->key, FH2_BOX_BACK);
@@ -292,6 +330,28 @@ int api_set_page_hints(FH2Mod* m, const char* page, const char* const* texts, ui
 }
 int api_show_page_hint(FH2Mod* m, const char* page, int index, uint32_t kind) {
     std::printf("[platform] %s show_page_hint %s %d kind %u\n", nm(m), S(page), index, kind);
+    return 1;
+}
+
+// API 11 and 12. A page text is read straight back, as a page asking for it would.
+int api_add_page_text(FH2Mod* m, const char* name, FH2PageTextFn get, void* user) {
+    if (!get) return 0;
+    char text[128] = "";
+    get(user, reinterpret_cast<void*>(0x1234), text, sizeof text);
+    std::printf("[platform] %s add_page_text %s reads \"%s\"\n", nm(m), S(name), text);
+    return 1;
+}
+void api_page_text_changed(FH2Mod* m, const char* name, void* page) {
+    std::printf("[platform] %s page_text_changed %s page %p\n", nm(m), S(name), page);
+}
+int api_close_menus(FH2Mod* m) { std::printf("[platform] %s close_menus\n", nm(m)); return 1; }
+int api_set_page_tile_icon(FH2Mod* m, const char* page, const char* icon) {
+    std::printf("[platform] %s set_page_tile_icon %s %s\n", nm(m), S(page), S(icon));
+    return 1;
+}
+int api_open_map(FH2Mod* m) { std::printf("[platform] %s open_map\n", nm(m)); return 1; }
+int api_fast_travel(FH2Mod* m, const float* at) {
+    std::printf("[platform] %s fast_travel %.1f %.1f %.1f\n", nm(m), at ? at[0] : 0.f, at ? at[1] : 0.f, at ? at[2] : 0.f);
     return 1;
 }
 
@@ -373,6 +433,12 @@ FH2ModApi make_api() {
     a.set_page_help        = api_set_page_help;
     a.set_page_hints       = api_set_page_hints;
     a.show_page_hint       = api_show_page_hint;
+    a.add_page_text        = api_add_page_text;
+    a.page_text_changed    = api_page_text_changed;
+    a.close_menus          = api_close_menus;
+    a.set_page_tile_icon   = api_set_page_tile_icon;
+    a.open_map             = api_open_map;
+    a.fast_travel          = api_fast_travel;
     return a;
 }
 

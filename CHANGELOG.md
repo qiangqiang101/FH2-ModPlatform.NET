@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.13.0 (preview)
+
+### New
+- **The HUD layer (the platform's `FH2Platform.HudLayer` preview, 2.9.0 and later), as `Mod.HudLayer`:** a canvas of your own XAML in the game's free-roam HUD page (`Add`, `AddCanvas` from OnInit; `SetNumbers`, `SetText`, `SetSwitches`, up to 2.9.3's 512 numbers, 96 texts, 32 switches and 1024 bindings), `Show`/`Hide`, `HoldGameHud`, `Status` and `StatusChanged`, `PostFeed` and `Shutter`. A reloaded script keeps the canvas its first copy gave. The bar, chips, panel and countdown (`set_hud_state`) aren't bound yet.
+- **Platform 2.9.1 to 2.9.3 (API 11 and 12), on `Mod`:**
+  - `AddPageText` and `PageTextChanged`: your text in the game's own pages, through `{Binding FH2Mod_Text_<name>}`, one per page object (the name tag over each car, say).
+  - `CloseMenus`: from a tile page, back to driving, as the pause menu's B does.
+  - `SetPageTileIcon`: the icon on a pause tile your page took over.
+  - `OpenMap` and `FastTravel`: the game's map, and its own fast travel with the loading screen.
+  - `MessageBoxOptions.NoBack`: a box with just "OK".
+  - `PadButton.View` and `PadButton.Menu` on pages of your own design, and up to 128 slots (was 16).
+  - On an older platform they do nothing and return false.
+  - Not tested in the game yet except `OpenMap` and `FastTravel` (the wiki marks each).
+  - The wiki has a new page: Page texts, the map and fast travel.
+- **More of the game, from the new FH2 mods (FH2 EventLab, FH2 CheckpointCop, FH2 Deform) and the updated ones:**
+  - **`Race`** (new): the participants (place, progress, time, checkpoints, state, car), the checkpoints, the route and the grid's counts, and `Started`, `CheckpointPassed` and `Finished` (the last two not tested in the game yet).
+  - **`World`:** `SetWeather`, `ReleaseWeather`, `Weather`, `WeatherPresets`; `TrafficEnabled` and `FreeRoamDrivatarsEnabled`; `TravelTo(GameMap)`, the game's own trip between the mainland and Storm Island (with its loading screen), and `Map`, the map you're on (FH2 EventLab's findings); `Places(Destination)`, every event, bucket list, road trip stop, bonus board or barn find on the map, with its position and whether it's found or done. `SpawnCar(carId, position, forward, style)` puts an extra car into the world, parked or as traffic, and `SpawnedCars` lists them; `ReserveCarSlots(count)` keeps room for them by loading fewer traffic cars.
+  - **`Vehicle`:** `ApplyDamage` (visible damage where you choose), `RaceLaps`, `CrossedFinish`, `HeadlightBeamsInDaylight`.
+  - **`Radio`:** `Stations` and `SetStation`.
+  - **`CarInfo.Make`:** each car's manufacturer, from the game's database.
+  - **`Player.DriveCar(carId)`:** drive any car where you are, as a bucket list challenge does, without adding it to your garage; `DriveOwnCar` brings yours back, and `ReloadCar` loads the garage's current car straight away.
+  - **`GameObjects`** (new): the game objects natives take (the garage, the weather manager, the race's options...).
+  - **20 more natives** (72 in all): WEATHER, TRAFFIC, RACE, damage, the radio's station, and AI drivers'.
+  - **`GameDb.AddMenuQueryRewriter`**, **`ModPlatform.ReadGameFile`** (into the game's zips too), **`ANNA.SetBlocked`** (FH2 ANNA 1.7), **`UiElement.Heading`**.
+  - The wiki has two new pages, Race and GameObjects.
+- **Natives: calling the game's own functions**, as ScriptHookVDotNet's `Function.Call` calls GTA V's:
+  - `GameCode.Call(hash, args)` and `Call<T>`: by hash, from the SDK's table of 52 game functions it knows (each one's arguments known from code that uses it), with `Natives.Garage.IsFull` and the like for the hashes. It checks the number and kinds of the arguments, the thread, and that the code is the game build's.
+  - `GameCode.CallAddress` (any of the game's functions, nothing checked but that it's game code) and `CallFunction` (any function pointer).
+  - The wiki's Natives pages list every native, like nativedb, and its Game functions pages the game's 11,793 named functions from the [FH2 Modding Guide](https://github.com/Trinculo54/FH2-Modding-Guide)'s symbols.
+  - The table is `natives/natives.json`; `tools/natives/natives.py` makes the C# and the wiki pages from it.
+
+### Changed
+- **Built on FH2 Mod Platform 2.9.3** (it was 2.9.0).
+- **`Vehicle.AiDriving`'s docs** say to let go at an event's finish without touching the car, or the race hangs with no rewards (FH2 ANNA's finding).
+- **A mod built with 0.13.0 needs Platform.NET 0.13.0 or later** in the game, and says so in `platform.log` if it's older. Mods built with 0.9.0 to 0.12.0 keep working.
+- **Credits** in the README and on the wiki's home page: the FH2 Mod Platform, the [FH2 Modding Guide](https://github.com/Trinculo54/FH2-Modding-Guide)'s symbols, and the mods the `FH2` classes learned from.
+- **`CarInfo` has a `Make`**, and a record compares every field: a `CarInfo` you make yourself (`new CarInfo(id, short, full)`) no longer equals the catalogue's for the same car. Compare `Id`s.
+- **Builds with the .NET 11 SDK too** (`global.json` rolls forward to newer SDKs). Mods still target .NET 10.
+
 ## 0.12.0 (preview)
 
 ### New

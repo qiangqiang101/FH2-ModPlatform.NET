@@ -1,0 +1,1390 @@
+{
+  "about": "The verified game functions: GameCode.Call(hash, ...) calls these, the Native constants and the wiki's Natives pages are made from this file by tools/natives.py. Each one's arguments are known from code of the SDK's that uses it. 'tested': used by an SDK feature that has been run in the game.",
+  "natives": [
+    {
+      "ns": "VEHICLE",
+      "name": "SET_HEADLIGHTS",
+      "address": "0xF74EF0",
+      "returns": "void",
+      "params": [
+        [
+          "ForzaCar*",
+          "car"
+        ],
+        [
+          "bool",
+          "on"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Vehicle.HeadlightsOn",
+      "desc": "Headlights on or off. Only shows while the driver owns the lights (SET_HEADLIGHTS_BY_DRIVER); the game sets them from its own choice now and then, so write it before each of the car's updates to keep it."
+    },
+    {
+      "ns": "VEHICLE",
+      "name": "SET_HEADLIGHTS_BY_DRIVER",
+      "address": "0xF74EE0",
+      "returns": "void",
+      "params": [
+        [
+          "ForzaCar*",
+          "car"
+        ],
+        [
+          "bool",
+          "byDriver"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Vehicle.HeadlightsOn, Vehicle.HeadlightsAutomatic",
+      "desc": "True: the headlights follow SET_HEADLIGHTS. False: the game picks them (dusk, tunnels)."
+    },
+    {
+      "ns": "VEHICLE",
+      "name": "SET_HAZARDS",
+      "address": "0xF755C0",
+      "returns": "void",
+      "params": [
+        [
+          "ForzaCar*",
+          "car"
+        ],
+        [
+          "bool",
+          "on"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Vehicle.Indicators",
+      "desc": "The hazard lights (car+0x51BB). The game resets the indicators now and then: write them before each of the car's updates to hold them."
+    },
+    {
+      "ns": "VEHICLE",
+      "name": "SET_LEFT_INDICATOR",
+      "address": "0xF76F10",
+      "returns": "void",
+      "params": [
+        [
+          "ForzaCar*",
+          "car"
+        ],
+        [
+          "bool",
+          "on"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Vehicle.Indicators",
+      "desc": "The left indicator (car+0x51BC)."
+    },
+    {
+      "ns": "VEHICLE",
+      "name": "SET_RIGHT_INDICATOR",
+      "address": "0xF774E0",
+      "returns": "void",
+      "params": [
+        [
+          "ForzaCar*",
+          "car"
+        ],
+        [
+          "bool",
+          "on"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Vehicle.Indicators",
+      "desc": "The right indicator (car+0x51BD)."
+    },
+    {
+      "ns": "VEHICLE",
+      "name": "SET_AI_DRIVER",
+      "address": "0xF79F10",
+      "returns": "void",
+      "params": [
+        [
+          "ForzaCar*",
+          "car"
+        ],
+        [
+          "bool",
+          "ai"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Vehicle.AiDriving",
+      "desc": "Hands the car to the game's AI driver (true) or back to the player (false). Does nothing unless the car's driver mode (car+0x4D30: 1 the player's, 0 the AI's) is the other way. The AI drives the route the game is following."
+    },
+    {
+      "ns": "VEHICLE",
+      "name": "SEND_ANIMATION_EVENT",
+      "address": "0xF5D300",
+      "returns": "void",
+      "params": [
+        [
+          "ForzaCar*",
+          "car"
+        ],
+        [
+          "char*",
+          "name"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Vehicle.PlayAnimation",
+      "desc": "Plays one of the car's animation events, \"roof:open\", \"doorLF:toggle\", as ForzaVista does. Call ANIMATION_GRAPH_SET_DETAIL(graph, 0) first so a part far from the camera moves too. An event the car hasn't got does nothing."
+    },
+    {
+      "ns": "VEHICLE",
+      "name": "ANIMATION_GRAPH_SET_DETAIL",
+      "address": "0x16FBE90",
+      "returns": "void",
+      "params": [
+        [
+          "AnimGraph*",
+          "graph"
+        ],
+        [
+          "int",
+          "level"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Vehicle.PlayAnimation",
+      "desc": "The animation graph's level of detail; 0 is full. The car's graph is car+0x4D40 -> +0x1C8."
+    },
+    {
+      "ns": "VEHICLE",
+      "name": "CLEAR_DAMAGE_TOTALS",
+      "address": "0x29D480",
+      "returns": "void",
+      "params": [
+        [
+          "ForzaCar*",
+          "car"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Vehicle.Repair",
+      "desc": "Clears the car's damage totals, after the vtable's reset-damage call, as the garage's repair does."
+    },
+    {
+      "ns": "GARAGE",
+      "name": "IS_FULL",
+      "address": "0x2E77F0",
+      "returns": "bool",
+      "params": [
+        [
+          "Garage*",
+          "garage"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Garage.IsFull",
+      "desc": "True when the game won't add another car: cars added this session + SAVED_CAR_COUNT >= 550 (or what Garage.SetCapacity made it)."
+    },
+    {
+      "ns": "GARAGE",
+      "name": "SAVED_CAR_COUNT",
+      "address": "0x2E0210",
+      "returns": "uint",
+      "params": [
+        [
+          "Garage*",
+          "garage"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Garage.Count",
+      "desc": "SELECT COUNT() FROM the garage's table: the cars saved in the profile. Cars added this session are in the vector at garage+0x60..0x68 too."
+    },
+    {
+      "ns": "GARAGE",
+      "name": "CAR_LOAD_OPTIONS",
+      "address": "0x215EC0",
+      "returns": "ptr",
+      "params": [
+        [
+          "CarLoadOptions*",
+          "options"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Garage.SetCurrent",
+      "desc": "Fills `options` (about 0x60 bytes, zeroed first) with the defaults, for SET_CURRENT_CAR. Returns it."
+    },
+    {
+      "ns": "GARAGE",
+      "name": "SET_CURRENT_CAR",
+      "address": "0x2DE4E0",
+      "returns": "void",
+      "params": [
+        [
+          "Garage*",
+          "garage"
+        ],
+        [
+          "int",
+          "garageId"
+        ],
+        [
+          "CarLoadOptions*",
+          "options"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Garage.SetCurrent",
+      "desc": "Makes the car with garageId your current car (Main/CareerCar), as Pause > My Cars does. It's driven from the next time the game loads your car."
+    },
+    {
+      "ns": "CAMERA",
+      "name": "MOUNTED_GET_FOV",
+      "address": "0x10340F0",
+      "returns": "float",
+      "params": [
+        [
+          "Camera*",
+          "camera"
+        ]
+      ],
+      "thread": "render",
+      "tested": true,
+      "used_by": "Camera.FovScale",
+      "desc": "The driver, hood and bumper cameras' field of view, an angle in radians (vtable slot +0x70)."
+    },
+    {
+      "ns": "CAMERA",
+      "name": "CHASE_GET_FOV",
+      "address": "0x1034120",
+      "returns": "float",
+      "params": [
+        [
+          "Camera*",
+          "camera"
+        ]
+      ],
+      "thread": "render",
+      "tested": true,
+      "used_by": "Camera.FovScale",
+      "desc": "The chase cameras' field of view, an angle in radians (vtable slot +0x70)."
+    },
+    {
+      "ns": "CAMERA",
+      "name": "MOUNTED_GET_VIEW_MATRIX",
+      "address": "0x1034360",
+      "returns": "ptr",
+      "params": [
+        [
+          "Camera*",
+          "camera"
+        ],
+        [
+          "float*",
+          "out12"
+        ]
+      ],
+      "thread": "render",
+      "tested": true,
+      "used_by": "Camera.Shake, Camera.ViewUpdated",
+      "desc": "The mounted cameras' view matrix into out12 (3 rows: right, up, forward, the translation in each row's 4th float). Vtable slot +0x50."
+    },
+    {
+      "ns": "CAMERA",
+      "name": "CHASE_GET_VIEW_MATRIX",
+      "address": "0x1034430",
+      "returns": "ptr",
+      "params": [
+        [
+          "Camera*",
+          "camera"
+        ],
+        [
+          "float*",
+          "out12"
+        ]
+      ],
+      "thread": "render",
+      "tested": true,
+      "used_by": "Camera.Shake, Camera.ViewUpdated",
+      "desc": "The chase cameras' view matrix into out12."
+    },
+    {
+      "ns": "CAMERA",
+      "name": "DIRECTOR_CURRENT_GROUP",
+      "address": "0x399FF0",
+      "returns": "int*",
+      "params": [
+        [
+          "CameraGroups*",
+          "groups"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Camera.Group",
+      "desc": "The camera director's current group (camera mode). Pass director+0x1B0."
+    },
+    {
+      "ns": "CAMERA",
+      "name": "DIRECTOR_SET_GROUP",
+      "address": "0xFE5780",
+      "returns": "void",
+      "params": [
+        [
+          "CameraDirector*",
+          "director"
+        ],
+        [
+          "int",
+          "group"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Camera.Group",
+      "desc": "Switches the director to camera group `group` (13: the replay's cameras), as the camera button does."
+    },
+    {
+      "ns": "CAMERA",
+      "name": "DIRECTOR_REPLAY_SHOT",
+      "address": "0xFE5E30",
+      "returns": "void",
+      "params": [
+        [
+          "CameraDirector*",
+          "director"
+        ],
+        [
+          "uint8",
+          "label"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Camera.ShowReplayShot",
+      "desc": "Picks the replay shot with this label and switches to group 13: 17 and 19 are slow orbits."
+    },
+    {
+      "ns": "CAMERA",
+      "name": "FLASH",
+      "address": "0xFDDAE0",
+      "returns": "void",
+      "params": [
+        [
+          "View*",
+          "view"
+        ],
+        [
+          "int",
+          "kind"
+        ],
+        [
+          "float",
+          "seconds"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Camera.Flash",
+      "desc": "The game's white flash between cameras: kind 3, 0.6 s. Not while the view's +0xB1 is set (one is already on)."
+    },
+    {
+      "ns": "WORLD",
+      "name": "CLEAR_REWIND",
+      "address": "0x99C4C0",
+      "returns": "void",
+      "params": [
+        [
+          "Rewind*",
+          "rewind"
+        ],
+        [
+          "int",
+          "a"
+        ],
+        [
+          "int",
+          "b"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Game.ClearRewind",
+      "desc": "Forgets the rewind buffer: pass [game+0x34D5710], 1, 1, and only while the recorder [game+0x34D5700] is there."
+    },
+    {
+      "ns": "WORLD",
+      "name": "LOCK_WEAK_WORLD",
+      "address": "0x1908670",
+      "returns": "ptr",
+      "params": [
+        [
+          "WeakWorld*",
+          "weak"
+        ],
+        [
+          "SharedPtr*",
+          "out"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "World.RouteToNearest",
+      "desc": "A shared reference to the world from a weak one (out: {object, control block}), or {0, 0}. The reference is yours to let go of."
+    },
+    {
+      "ns": "NAVIGATION",
+      "name": "NEAREST_CAREER_EVENT",
+      "address": "0x4825B0",
+      "returns": "void",
+      "params": [
+        [
+          "CareerNavigationModule*",
+          "nav"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "World.RouteToNearest",
+      "desc": "GPS route to the nearest championship or race. The module is caught as it's made (its constructor, 0x462930): see World.PrepareRoutes."
+    },
+    {
+      "ns": "NAVIGATION",
+      "name": "NEAREST_BUCKET_LIST",
+      "address": "0x4823E0",
+      "returns": "void",
+      "params": [
+        [
+          "CareerNavigationModule*",
+          "nav"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "World.RouteToNearest",
+      "desc": "GPS route to the nearest bucket list challenge."
+    },
+    {
+      "ns": "NAVIGATION",
+      "name": "NEAREST_ROAD_TRIP",
+      "address": "0x4829E0",
+      "returns": "void",
+      "params": [
+        [
+          "CareerNavigationModule*",
+          "nav"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "World.RouteToNearest",
+      "desc": "GPS route to the nearest road trip location."
+    },
+    {
+      "ns": "NAVIGATION",
+      "name": "NEAREST_BONUS_BOARD",
+      "address": "0x482740",
+      "returns": "ptr",
+      "params": [
+        [
+          "CareerNavigationModule*",
+          "nav"
+        ],
+        [
+          "BoardResult*",
+          "out"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "World.RouteToNearest",
+      "desc": "GPS route to the nearest bonus board found and not smashed. out (0x18 bytes, zeroed): {entity, its shared count, bool found at +0x10}; let go of the count's reference."
+    },
+    {
+      "ns": "NAVIGATION",
+      "name": "NEAREST_BARN_FIND",
+      "address": "0x715A70",
+      "returns": "void",
+      "params": [
+        [
+          "ptr",
+          "unused"
+        ],
+        [
+          "SharedPtr*",
+          "world"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "World.RouteToNearest",
+      "desc": "GPS route to the nearest barn find rumour's hint. `world` comes from LOCK_WEAK_WORLD(nav+8, ...); it's taken over."
+    },
+    {
+      "ns": "RADIO",
+      "name": "GET_RADIO_UI",
+      "address": "0x766C70",
+      "returns": "ptr",
+      "params": [
+        [
+          "RadioUis*",
+          "uis"
+        ],
+        [
+          "SharedPtr*",
+          "out"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Radio.Next, Radio.Previous",
+      "desc": "The radio UI, a shared reference into out ({ui, count}), from [game+0x34C0F40]. Let go of the count's reference after."
+    },
+    {
+      "ns": "RADIO",
+      "name": "CHANGE_STATION",
+      "address": "0x660E50",
+      "returns": "ulong",
+      "params": [
+        [
+          "RadioUi*",
+          "ui"
+        ],
+        [
+          "int",
+          "direction"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Radio.Next, Radio.Previous",
+      "desc": "The next station (1) or the one before (0), as the game's D-pad does."
+    },
+    {
+      "ns": "GAME",
+      "name": "FEATURE_UNLOCKS",
+      "address": "0xA65CA0",
+      "returns": "ptr",
+      "params": [],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Game.IsFeatureUnlocked",
+      "desc": "The campaign's table of feature unlocks, for IS_FEATURE_UNLOCKED."
+    },
+    {
+      "ns": "GAME",
+      "name": "IS_FEATURE_UNLOCKED",
+      "address": "0xA67500",
+      "returns": "bool",
+      "params": [
+        [
+          "FeatureUnlocks*",
+          "unlocks"
+        ],
+        [
+          "std::string*",
+          "name"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Game.IsFeatureUnlocked",
+      "desc": "True if the campaign has unlocked `name` (\"xbox_music\", \"multiplayer\", \"festival\", \"map\"...). The name is a std::string: GameCode.NewStdString."
+    },
+    {
+      "ns": "GAME",
+      "name": "LOCAL_PLAYER",
+      "address": "0x21E0C0",
+      "returns": "ptr",
+      "params": [
+        [
+          "PlayerManager*",
+          "manager"
+        ],
+        [
+          "int",
+          "index"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Player.TeleportTo",
+      "desc": "The local player (index 0), from the player manager [game+0x34ABA60]."
+    },
+    {
+      "ns": "TRAVEL",
+      "name": "GET_FAST_TRAVEL_MODULE",
+      "address": "0x8CA820",
+      "returns": "ptr",
+      "params": [
+        [
+          "EventBus*",
+          "bus"
+        ],
+        [
+          "SharedPtr*",
+          "out"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Player.TeleportTo",
+      "desc": "The FastTravelModule, a shared reference into out."
+    },
+    {
+      "ns": "TRAVEL",
+      "name": "DEBUG_FAST_TRAVEL",
+      "address": "0x54EE40",
+      "returns": "void",
+      "params": [
+        [
+          "FastTravelModule*",
+          "module"
+        ],
+        [
+          "float*",
+          "position"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Player.TeleportTo",
+      "desc": "Puts the player's car on the road nearest position (x, y, z, w), without the loading screen. ModPlatform.FastTravel (the platform's) does it with the loading screen."
+    },
+    {
+      "ns": "TRAVEL",
+      "name": "SET_STREAMING_FOCUS",
+      "address": "0xF92360",
+      "returns": "void",
+      "params": [
+        [
+          "Player*",
+          "player"
+        ],
+        [
+          "float*",
+          "position"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "Player.TeleportTo",
+      "desc": "Where the world streams in around, for the player: set it before moving the car somewhere new."
+    },
+    {
+      "ns": "STRINGS",
+      "name": "LOOKUP",
+      "address": "0x123D780",
+      "returns": "wchar*",
+      "params": [
+        [
+          "StringManager*",
+          "manager"
+        ],
+        [
+          "uint",
+          "table"
+        ],
+        [
+          "uint",
+          "key"
+        ]
+      ],
+      "thread": "any",
+      "tested": false,
+      "used_by": "GameDb.AddStringAnswer",
+      "desc": "A string table's text for `key` (UTF-16), \"\" for one no table has. Table numbers are given out while the game runs."
+    },
+    {
+      "ns": "STRINGS",
+      "name": "MAKE_DISPLAY_STRING",
+      "address": "0x323310",
+      "returns": "ptr",
+      "params": [
+        [
+          "DisplayString**",
+          "out"
+        ],
+        [
+          "char*",
+          "text"
+        ],
+        [
+          "int",
+          "length"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "UI.Notify (platforms before 2.9.0)",
+      "desc": "A new display string from ANSI text (length -1: to the end). Each call makes a new 0x18-byte object."
+    },
+    {
+      "ns": "STRINGS",
+      "name": "SET_DISPLAY_STRING_WIDE",
+      "address": "0x12467B0",
+      "returns": "void",
+      "params": [
+        [
+          "DisplayString*",
+          "string"
+        ],
+        [
+          "wchar*",
+          "text"
+        ],
+        [
+          "int",
+          "length"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "UI.Notify (platforms before 2.9.0)",
+      "desc": "Sets a display string's text as UTF-16, so any language shows."
+    },
+    {
+      "ns": "MEMORY",
+      "name": "ALLOCATE",
+      "address": "0x3229C0",
+      "returns": "ptr",
+      "params": [
+        [
+          "size_t",
+          "size"
+        ]
+      ],
+      "thread": "any",
+      "tested": true,
+      "used_by": "SettingsTile",
+      "desc": "The game's own allocator, for objects the game frees itself."
+    },
+    {
+      "ns": "MEMORY",
+      "name": "FREE",
+      "address": "0x31C7B0",
+      "returns": "void",
+      "params": [
+        [
+          "ptr",
+          "block"
+        ]
+      ],
+      "thread": "any",
+      "tested": true,
+      "used_by": "Garage.Add",
+      "desc": "The game's operator delete."
+    },
+    {
+      "ns": "MEMORY",
+      "name": "FREE_OBJECT",
+      "address": "0x257730",
+      "returns": "void",
+      "params": [
+        [
+          "ptr",
+          "object"
+        ]
+      ],
+      "thread": "any",
+      "tested": true,
+      "used_by": "Hud.HideAll, UiElement",
+      "desc": "Frees a ref-counted UI object whose count (+0x10) reached 0."
+    },
+    {
+      "ns": "INPUT",
+      "name": "IS_CONTEXT_ACTIVE",
+      "address": "0x1072890",
+      "returns": "bool",
+      "params": [
+        [
+          "Input*",
+          "input"
+        ],
+        [
+          "int",
+          "context"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "GameInput",
+      "desc": "True if an input context (driving, menus...) is active."
+    },
+    {
+      "ns": "UI",
+      "name": "WINDOW_MANAGER",
+      "address": "0x157D110",
+      "returns": "ptr",
+      "params": [],
+      "thread": "ui",
+      "tested": true,
+      "used_by": "Menus, UiElement",
+      "desc": "The UI's window manager."
+    },
+    {
+      "ns": "UI",
+      "name": "FOCUSED_ELEMENT",
+      "address": "0x1519FD0",
+      "returns": "ptr",
+      "params": [],
+      "thread": "ui",
+      "tested": true,
+      "used_by": "Menus.Focused",
+      "desc": "The UI element with the keyboard focus, or 0."
+    },
+    {
+      "ns": "UI",
+      "name": "IS_TYPE_OF",
+      "address": "0x154F960",
+      "returns": "bool",
+      "params": [
+        [
+          "Type*",
+          "type"
+        ],
+        [
+          "Type*",
+          "other"
+        ]
+      ],
+      "thread": "any",
+      "tested": true,
+      "used_by": "UiElement",
+      "desc": "True if `type` is `other` or derives from it (the UI framework's own types)."
+    },
+    {
+      "ns": "UI",
+      "name": "FIND_PROPERTY",
+      "address": "0x157FF60",
+      "returns": "ptr",
+      "params": [
+        [
+          "Type*",
+          "type"
+        ],
+        [
+          "ptr",
+          "name"
+        ]
+      ],
+      "thread": "ui",
+      "tested": true,
+      "used_by": "SettingsTile",
+      "desc": "A type's dependency property by name (an AVUI String)."
+    },
+    {
+      "ns": "UI",
+      "name": "RAISE_PROPERTY_CHANGED",
+      "address": "0xCF9C60",
+      "returns": "void",
+      "params": [
+        [
+          "ptr",
+          "object"
+        ],
+        [
+          "ptr",
+          "property"
+        ]
+      ],
+      "thread": "ui",
+      "tested": true,
+      "used_by": "SettingsTile",
+      "desc": "Tells bindings that a property of `object` changed."
+    },
+    {
+      "ns": "AUDIO",
+      "name": "FMOD_SYSTEM_PLAY_SOUND",
+      "address": "0x199B0F0",
+      "returns": "int",
+      "params": [
+        [
+          "FMOD::System*",
+          "system"
+        ],
+        [
+          "FMOD::Sound*",
+          "sound"
+        ],
+        [
+          "FMOD::ChannelGroup*",
+          "group"
+        ],
+        [
+          "bool",
+          "paused"
+        ],
+        [
+          "FMOD::Channel**",
+          "channel"
+        ]
+      ],
+      "thread": "any",
+      "tested": true,
+      "used_by": "Audio",
+      "desc": "FMOD's System::playSound, the game's own FMOD (low level). Returns FMOD_RESULT (0 is OK)."
+    },
+    {
+      "ns": "AUDIO",
+      "name": "FMOD_CHANNEL_SET_VOLUME",
+      "address": "0x19A6470",
+      "returns": "int",
+      "params": [
+        [
+          "FMOD::ChannelControl*",
+          "channel"
+        ],
+        [
+          "float",
+          "volume"
+        ]
+      ],
+      "thread": "any",
+      "tested": true,
+      "used_by": "Audio",
+      "desc": "FMOD's ChannelControl::setVolume. Returns FMOD_RESULT."
+    },
+    {
+      "ns": "AUDIO",
+      "name": "FMOD_CHANNEL_SET_PAUSED",
+      "address": "0x19A5E50",
+      "returns": "int",
+      "params": [
+        [
+          "FMOD::ChannelControl*",
+          "channel"
+        ],
+        [
+          "bool",
+          "paused"
+        ]
+      ],
+      "thread": "any",
+      "tested": true,
+      "used_by": "Audio",
+      "desc": "FMOD's ChannelControl::setPaused. Returns FMOD_RESULT."
+    },
+    {
+      "ns": "AUDIO",
+      "name": "FMOD_CHANNEL_STOP",
+      "address": "0x19A6730",
+      "returns": "int",
+      "params": [
+        [
+          "FMOD::ChannelControl*",
+          "channel"
+        ]
+      ],
+      "thread": "any",
+      "tested": true,
+      "used_by": "Audio",
+      "desc": "FMOD's ChannelControl::stop. Returns FMOD_RESULT."
+    },
+    {
+      "ns": "WEATHER",
+      "name": "MANAGER_OF",
+      "address": "0x2E2E90",
+      "returns": "ptr",
+      "params": [
+        [
+          "Player*",
+          "player"
+        ]
+      ],
+      "thread": "game",
+      "tested": false,
+      "used_by": "World.Weather",
+      "desc": "The weather manager of a player: pass GAME::LOCAL_PLAYER(manager, 1). GameObjects.WeatherManager gives it."
+    },
+    {
+      "ns": "WEATHER",
+      "name": "FIND_PRESET",
+      "address": "0x1981E00",
+      "returns": "int",
+      "params": [
+        [
+          "WeatherManager*",
+          "manager"
+        ],
+        [
+          "std::string*",
+          "name"
+        ]
+      ],
+      "thread": "game",
+      "tested": false,
+      "used_by": "World.SetWeather",
+      "desc": "A preset's index in media\\weather\\Presets.xml (\"Clear\", \"StormBCloudyA\"). 0 for a name it hasn't got, the same as the first preset's: check the name first (World.WeatherPresets)."
+    },
+    {
+      "ns": "WEATHER",
+      "name": "SET_CONTROL",
+      "address": "0x1981860",
+      "returns": "void",
+      "params": [
+        [
+          "WeatherManager*",
+          "manager"
+        ],
+        [
+          "WeatherControl*",
+          "control"
+        ]
+      ],
+      "thread": "game",
+      "tested": false,
+      "used_by": "World.SetWeather",
+      "desc": "Forces a preset. Control, 0x40 bytes zeroed: +0 1 (has a preset), +4 the preset index, +0x32 1, +0x34 1.0f, +0x38 1."
+    },
+    {
+      "ns": "WEATHER",
+      "name": "RELEASE",
+      "address": "0x1981C80",
+      "returns": "void",
+      "params": [
+        [
+          "WeatherManager*",
+          "manager"
+        ]
+      ],
+      "thread": "game",
+      "tested": false,
+      "used_by": "World.ReleaseWeather",
+      "desc": "Lets the weather go its own way again."
+    },
+    {
+      "ns": "TRAFFIC",
+      "name": "DESPAWN_TRAFFIC",
+      "address": "0x7257E0",
+      "returns": "void",
+      "params": [
+        [
+          "CarSpawnModule*",
+          "spawner"
+        ],
+        [
+          "bool",
+          "leaveDriving"
+        ]
+      ],
+      "thread": "game",
+      "tested": false,
+      "used_by": "World.TrafficEnabled",
+      "desc": "Takes the traffic cars away: false at once, seen or not. GameObjects.CarSpawner gives the spawner. Clear spawn mode bit 0 (+0x1DC) first, or they come straight back."
+    },
+    {
+      "ns": "TRAFFIC",
+      "name": "DESPAWN_FESTIVAL",
+      "address": "0x7257A0",
+      "returns": "void",
+      "params": [
+        [
+          "CarSpawnModule*",
+          "spawner"
+        ],
+        [
+          "bool",
+          "leaveDriving"
+        ]
+      ],
+      "thread": "game",
+      "tested": false,
+      "used_by": "World.FreeRoamDrivatarsEnabled",
+      "desc": "Takes the free-roam Drivatars away (spawn mode bit 1 at +0x1DC)."
+    },
+    {
+      "ns": "TRAFFIC",
+      "name": "RESPAWN",
+      "address": "0x7258E0",
+      "returns": "void",
+      "params": [
+        [
+          "CarSpawnModule*",
+          "spawner"
+        ]
+      ],
+      "thread": "game",
+      "tested": false,
+      "used_by": "World.TrafficEnabled",
+      "desc": "Brings traffic and the free-roam Drivatars back, as the game does after an event."
+    },
+    {
+      "ns": "RACE",
+      "name": "SORT_STANDINGS",
+      "address": "0xFAEF20",
+      "returns": "void",
+      "params": [
+        [
+          "RaceParticipants*",
+          "list"
+        ]
+      ],
+      "thread": "game",
+      "tested": false,
+      "used_by": "Race",
+      "desc": "Sorts the race's standings, setting each participant's place (+0x98). The game calls it each frame of a race. GameObjects.RaceParticipants gives the list."
+    },
+    {
+      "ns": "RACE",
+      "name": "COUNT_CHECKPOINT",
+      "address": "0xFAD640",
+      "returns": "void",
+      "params": [
+        [
+          "RaceParticipant*",
+          "participant"
+        ],
+        [
+          "float",
+          "time"
+        ]
+      ],
+      "thread": "game",
+      "tested": false,
+      "used_by": "Race.CheckpointPassed",
+      "desc": "Counts a checkpoint for a participant (+0xC8) with its split time."
+    },
+    {
+      "ns": "RACE",
+      "name": "SET_PARTICIPANT_STATE",
+      "address": "0xF99890",
+      "returns": "void",
+      "params": [
+        [
+          "RaceParticipant*",
+          "participant"
+        ],
+        [
+          "uint8",
+          "state"
+        ]
+      ],
+      "thread": "game",
+      "tested": false,
+      "used_by": "Race.Finished",
+      "desc": "A participant's state (+0xE0): 0 racing, 1 finished, 2 out of the race (DNF)."
+    },
+    {
+      "ns": "RACE",
+      "name": "MOVE_GATE",
+      "address": "0x74E9F0",
+      "returns": "void",
+      "params": [
+        [
+          "ARCheckpointComponent*",
+          "component"
+        ],
+        [
+          "int",
+          "index"
+        ]
+      ],
+      "thread": "game",
+      "tested": false,
+      "used_by": "Race.NextCheckpoint",
+      "desc": "Moves the visible checkpoint gate to the player's gate `index`. The component's +0xD8..+0xE0 is every gate (64 bytes: +0x10 facing, +0x20 position, +0x30 half-width)."
+    },
+    {
+      "ns": "RACE",
+      "name": "ROUTE_ID",
+      "address": "0x17D8B70",
+      "returns": "int",
+      "params": [
+        [
+          "GameOptions*",
+          "options"
+        ]
+      ],
+      "thread": "game",
+      "tested": false,
+      "used_by": "Race.RouteId",
+      "desc": "The race's route id (+0x148). GameObjects.RaceOptions gives the options."
+    },
+    {
+      "ns": "RACE",
+      "name": "DRIVATAR_COUNT",
+      "address": "0x17D8A50",
+      "returns": "uint8",
+      "params": [
+        [
+          "GameOptions*",
+          "options"
+        ]
+      ],
+      "thread": "game",
+      "tested": false,
+      "used_by": "Race.DrivatarCount",
+      "desc": "How many Drivatars the race has (+0x248)."
+    },
+    {
+      "ns": "RACE",
+      "name": "CAR_COUNT",
+      "address": "0x17D8A70",
+      "returns": "uint8",
+      "params": [
+        [
+          "GameOptions*",
+          "options"
+        ]
+      ],
+      "thread": "game",
+      "tested": false,
+      "used_by": "Race.CarCount",
+      "desc": "How many cars the race has, the player's included (+0x228)."
+    },
+    {
+      "ns": "VEHICLE",
+      "name": "PRESENTATION_APPLY_DAMAGE",
+      "address": "0x132AF50",
+      "returns": "void",
+      "params": [
+        [
+          "CarPresentation*",
+          "presentation"
+        ],
+        [
+          "ulong",
+          "key"
+        ],
+        [
+          "float*",
+          "where"
+        ],
+        [
+          "float",
+          "a"
+        ],
+        [
+          "float",
+          "strength"
+        ],
+        [
+          "float",
+          "c"
+        ],
+        [
+          "int",
+          "flags"
+        ]
+      ],
+      "thread": "game",
+      "tested": false,
+      "used_by": "Vehicle.ApplyDamage",
+      "desc": "Visible damage at `where` (a 16-byte aligned float4 in the car's own space). presentation = car+0x4D38, key = the 8 bytes at car+0x344; a 0, strength about 14.4 for a real crash, c = strength / 2, flags 8."
+    },
+    {
+      "ns": "VEHICLE",
+      "name": "BODY_WORLD_MATRIX",
+      "address": "0x12CD160",
+      "returns": "ptr",
+      "params": [
+        [
+          "CarBody*",
+          "body"
+        ],
+        [
+          "float*",
+          "out16"
+        ]
+      ],
+      "thread": "game",
+      "tested": false,
+      "used_by": "Vehicle.Transform",
+      "desc": "The car body's world matrix into out16 (16 floats, 16-byte aligned). body = car+0x4C08. Returns out16."
+    },
+    {
+      "ns": "RADIO",
+      "name": "SET_STATION",
+      "address": "0x1021450",
+      "returns": "ulong",
+      "params": [
+        [
+          "RadioSystem*",
+          "radio"
+        ],
+        [
+          "std::string*",
+          "station"
+        ]
+      ],
+      "thread": "game",
+      "tested": false,
+      "used_by": "Radio.SetStation",
+      "desc": "Tunes to a station by name (\"Horizon Pulse\"). GameObjects.RadioSystem gives the radio."
+    },
+    {
+      "ns": "AI",
+      "name": "SET_DRIVER_MODE",
+      "address": "0x18E8320",
+      "returns": "void",
+      "params": [
+        [
+          "AiDriver*",
+          "driver"
+        ],
+        [
+          "int",
+          "mode"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "FH2 EventLab (not the SDK)",
+      "desc": "An AI driver's (Festival::Behavior) driving mode (+0x280); 2 to 5 follow a list of road nodes (3: targeted free roam, as road trips drive)."
+    },
+    {
+      "ns": "AI",
+      "name": "SET_DRIVER_PROFILE",
+      "address": "0x18E8710",
+      "returns": "void",
+      "params": [
+        [
+          "AiProfile*",
+          "profile"
+        ],
+        [
+          "int",
+          "index"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "FH2 EventLab (not the SDK)",
+      "desc": "Picks driving profile 0..7: pass driver+0x28."
+    },
+    {
+      "ns": "NAVIGATION",
+      "name": "SNAP_TO_ROAD_NODE",
+      "address": "0x1917040",
+      "returns": "ptr",
+      "params": [
+        [
+          "NavWorld*",
+          "navWorld"
+        ],
+        [
+          "float*",
+          "position"
+        ]
+      ],
+      "thread": "game",
+      "tested": true,
+      "used_by": "FH2 EventLab (not the SDK)",
+      "desc": "The road network's node nearest a position (a 16-byte aligned float4); the node's position at +0x14."
+    }
+  ]
+}

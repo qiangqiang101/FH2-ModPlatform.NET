@@ -1,3 +1,4 @@
+using FH2ModPlatform;
 using System.Numerics;
 using System.Runtime.InteropServices;
 
@@ -317,6 +318,37 @@ public sealed unsafe class UiElement : IEquatable<UiElement>
         var v = boxed == Unset ? 0 : boxed;
         Release(boxed);   // identity only: whoever holds the value keeps it alive
         return v;
+    }
+
+    /// <summary>
+    /// The heading of the menu row this is (a pause-menu tile's title, a list row's): its data item's Heading, as the row
+    /// shows it; null if it isn't such a row. UI thread only (Menus' frame).
+    /// </summary>
+    public string? Heading
+    {
+        get
+        {
+            var item = ObjectProperty(Addresses.TagDp);
+            if (item == 0 || RttiName(item) != "TileMenuDataItem@AVUI") item = item != 0 ? item : DataContext;
+            if (item == 0) return null;
+            foreach (var rva in Addresses.HeadingProperties)
+            {
+                var prop = B + rva;
+                if (!GameCode.TryRead<nint>(prop, out var vt) || vt != B + Addresses.SimplePropertyVtable) continue;
+                if (!GameCode.TryRead<nint>(prop + 0x40, out var name) || name != B + Addresses.HeadingName) continue;
+                if (!GameCode.TryRead<nint>(prop + 0x28, out var get) || get == 0) continue;
+                nint text = 0;
+                ((delegate* unmanaged<nint*, nint, nint, void>)get)(&text, prop, item);
+                if (text == 0) continue;
+                string? s = null;
+                if (RttiName(text) == "String@AVUI" && GameCode.TryRead<nint>(text + 0x28, out var w) && w != 0 &&
+                    GameCode.TryRead<int>(text + 0x30, out var n) && n > 0 && n < 256)
+                    s = new string((char*)w, 0, n);
+                Release(text);
+                if (s is not null) return s;
+            }
+            return null;
+        }
     }
 
     public bool Equals(UiElement? other) => other is not null && other.Handle == Handle;

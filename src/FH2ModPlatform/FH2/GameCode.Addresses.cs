@@ -247,14 +247,84 @@ internal static partial class Addresses
     public const int RadioUisGlobal = 0x34C0F40;
     public static readonly Code GetRadioUi = new("get the radio UI", 0x766C70, "40 53 48 83 EC 30 48 8B 49 08 48 8B");
     public static readonly Code ChangeStation = new("radio change station", 0x660E50, "48 8B C4 57 48 83 EC 70 48 C7 40 A8");
+    // RadioSystem (XboxMusicRadio, FH2 Underglow): the global 0x365D410, vtable 0x2E76818; its +0x40 SetStation(self,
+    // const std::string& name) is how every station change goes. The radio UI's stations: std::map<int, std::string> at
+    // +0x68 (0 off, 1-7 the game's, 8 Xbox Music): node left +0, parent +8, right +0x10, nil flag +0x19, key +0x20, name +0x28.
+    public const int RadioSystemGlobal = 0x365D410, RadioSystemVtable = 0x2E76818, SetStationSlot = 0x40, RadioStationMap = 0x68;
+    public static readonly Code SetStation = new("RadioSystem::SetStation", 0x1021450, "48 89 5C 24 18 48 89 6C 24 20 56 57");
     public static readonly Code HudRadioEvent = new("HudStatusRadioManager::OnSystemEvent", 0x7835B0, "48 89 74 24 10 57 48 83 EC 30 49 8B");
     // The game's database object (FnFNitro's and FH2 Underglow's upgrade kits): its virtual slot 8 runs a statement,
     // (self, out, const char* sql). The string lookup (manager, table, key) -> const wchar_t*, "" for a key no table has.
     public const int DatabaseGlobal = 0x34B3640, DatabaseQuerySlot = 8;
+    // A menu page's data source prepares the page's SQL (FH2 Underglow): (source, const char* sql, db); the upgrade shop's
+    // lists go through it, not through the database object's query.
+    public static readonly Code MenuQuery = new("menu data source query", 0x140C3F0, "40 57 48 83 EC 60 48 C7 44 24 20 FE");
     // The light where the player's car is: a scale in the game's global lighting, beside the sun's direction and the
     // sky's colour, that drops to a fifth or less in a tunnel (FH2 ANNA's tunnel headlights).
     public const int ZoneLightGlobal = 0x366101C;
     public static readonly Code StringLookup = new("string lookup", 0x123D780, "48 83 EC 38 B8 FF FF 00 00 45 8B C8 66 3B D0");
+    // The weather (FH2 EventLab, the SetWeatherControl state's way): the manager is WeatherOf(LocalPlayer(PlayerManager, 1)),
+    // its +0x488; FindWeatherPreset(manager, const std::string*) gives a preset's index in media\weather\Presets.xml (0 for
+    // a name it hasn't got, as for the first); SetWeatherControl(manager, const Control*) forces one (Control, 0x3C bytes:
+    // +0 has a preset, +4 the preset, +0x32 and +0x38 set, +0x34 1.0); ReleaseWeather(manager) lets it go its own way.
+    // The preset in force at manager +0xC4.
+    public static readonly Code WeatherOf = new("weather manager of a player", 0x2E2E90, "48 8B 81 88 04 00 00 C3");
+    public static readonly Code FindWeatherPreset = new("Weather find preset", 0x1981E00, "40 53 48 83 EC 40 48 83 B9 58 01 00");
+    public static readonly Code SetWeatherControl = new("Weather::SetControl", 0x1981860, "40 53 48 81 EC A0 00 00 00 C5 F8 10");
+    public static readonly Code ReleaseWeatherCode = new("Weather release control", 0x1981C80, "48 8B C4 48 83 EC 68 C5 F8 57 C0 48");
+    // A property: LocalPlayer is in GameCode.Travel.cs, and static fields across partial files start in no set order (an
+    // array field here once got it as null).
+    private static Code[]? s_weather;
+    public static Code[] Weather => s_weather ??= [LocalPlayer, WeatherOf, FindWeatherPreset, SetWeatherControl, ReleaseWeatherCode];
+    public const int WeatherPresetField = 0xC4;
+    // Traffic and the free-roam Drivatars (FH2 EventLab): CarSpawnModule::Update(module, dt) each frame on the game's thread;
+    // its spawn mode at +0x1DC (bit 0 traffic, bit 1 the festival's free-roam Drivatars, as global.xml's
+    // ai_spawning_mode_* set it); DespawnTraffic / DespawnFestival(module, bool leaveDriving: false takes them at once);
+    // Respawn(module) brings both back. FreeroamDrivatarComponent::Update(component, dt) fills the Drivatar pool: +0xB0
+    // the least, +0xF0 the most, +0x130 force during events, the acquired ids vector<int> +0x218..+0x220, +0x210 ready,
+    // +0x188 a refresh timer.
+    public static readonly Code CarSpawnUpdate = new("CarSpawnModule::Update", 0x729A70, "48 89 5C 24 20 57 48 83 EC 50 33 DB");
+    public static readonly Code DespawnTraffic = new("CarSpawnModule::DespawnTraffic", 0x7257E0, "40 53 48 83 EC 20 44 0F B6 C2 48 8D");
+    public static readonly Code DespawnFestival = new("CarSpawnModule::DespawnFestival", 0x7257A0, "40 53 48 83 EC 20 44 0F B6 C2 48 8D");
+    public static readonly Code RespawnCars = new("CarSpawnModule respawn", 0x7258E0, "41 B0 01 41 0F B6 D0 E9 24 FF FF FF");
+    public static readonly Code FreeroamDrivatarUpdate = new("FreeroamDrivatarComponent::Update", 0x55E9A0, "48 8B C4 55 48 8D A8 08 FF FF FF 48");
+    public static readonly Code[] Traffic = [CarSpawnUpdate, DespawnTraffic, DespawnFestival, RespawnCars, FreeroamDrivatarUpdate];
+    public const int SpawnModeField = 0x1DC;
+    public const int DrivatarMin = 0xB0, DrivatarMax = 0xF0, DrivatarForce = 0x130, DrivatarIdsBegin = 0x218, DrivatarIdsEnd = 0x220,
+                     DrivatarReady = 0x210, DrivatarRefresh = 0x188;
+    // Races (FH2 CheckpointCop and FH2 EventLab). The participant list is what SortStandings(list) is given each frame of a
+    // race: +0x70..+0x78 participant pointers; a participant: +0x18 its ForzaCar, +0x58 race time (double, s), +0x60
+    // progress (double, lower ahead, -1 at the finish), +0x98 place (byte, from 1), +0xC8 gates counted (int), +0xE0 state
+    // (0 racing, 1 finished, 2/3/4 out). CountGate(participant, float time) counts one; SetRaceState(participant, byte).
+    // The visible gate: MoveGate(ARCheckpointComponent, index) moves it to the player's next one; the component's
+    // +0xD8..+0xE0 is every gate, 64 bytes: +0x10 facing, +0x20 position, +0x30 half-width (float).
+    // The race's options: CGameOptions = *(*(0x34D6348) + 0xB0), its vfunc 0x1E (0x17D8B70) the route id (+0x148);
+    // +0x248 the Drivatars, +0x228 the cars (bytes).
+    public static readonly Code SortStandings = new("race standings sort", 0xFAEF20, "40 53 57 48 83 EC 38 48 89 6C 24 50");
+    public static readonly Code CountGate = new("race participant counts a gate", 0xFAD640, "40 53 48 83 EC 30 FF 81 C8 00 00 00");
+    public static readonly Code SetRaceState = new("race participant state", 0xF99890, "40 53 48 83 EC 20 48 8B D9 88 91 E0");
+    public static readonly Code MoveGate = new("ARCheckpointComponent move gate", 0x74E9F0, "40 55 56 57 48 8D 6C 24 B9 48 81 EC");
+    public static readonly Code RouteIdGetter = new("CGameOptions route id", 0x17D8B70, "8B 81 48 01 00 00 C3 CC CC CC CC CC");
+    public static readonly Code[] Race = [SortStandings, CountGate, SetRaceState, MoveGate];
+    public const int RaceOptionsHolderGlobal = 0x34D6348, RaceOptionsField = 0xB0, RouteIdSlot = 0x1E;
+    public const int OptionsRouteId = 0x148, OptionsDrivatars = 0x248, OptionsCars = 0x228;
+    public const int ParticipantsBegin = 0x70, ParticipantsEnd = 0x78;
+    public const int PartCar = 0x18, PartTime = 0x58, PartProgress = 0x60, PartPlace = 0x98, PartGates = 0xC8, PartState = 0xE0;
+    public const int GatesBegin = 0xD8, GatesEnd = 0xE0, GateSize = 0x40, GateFacing = 0x10, GatePosition = 0x20, GateHalfWidth = 0x30;
+    // A car's visible damage (FH2 Deform): its presentation (car +0x4D38, a CCarPresentationDeferred, vtable 0x2EBEF68 or
+    // 0x2EBE7E0) slot 0x190 ApplyDamage(self, uint64 key, const float4* where (the car's own space), float a, float b
+    // (how hard: a real crash's first contact about 14.4), float c (about b / 2), int flags (13 the first contact, 8 after));
+    // key = the 8 bytes at car +0x344. (The body's slot 0x278, 0x12CD160, isn't a matrix: it writes a double[4] world position.)
+    public static readonly int[] DeferredPresentationVtables = [0x2EBEF68, 0x2EBE7E0];
+    public static readonly Code DeferredApplyDamage = new("CCarPresentationDeferred::ApplyDamage", 0x132AF50, "48 89 5C 24 08 48 89 74 24 18 48 89");
+    public const int ApplyDamageSlot = 0x190, CarDamageKey = 0x344;
+    // The car's route tracker (FH2 CheckpointCop): car +0x4F40; +0x70 progress in laps (double), +0x8F crossed the finish.
+    public const int CarRouteTracker = 0x4F40, TrackerLaps = 0x70, TrackerFinished = 0x8F;
+    // The lights' upload (FH2 ANNA's headlight beams in daylight): UploadBeams(system, graphics), UploadGlows(system,
+    // graphics), each called from one place; a car's renderer has vtable 0x2EC1450 or 0x2EC2B70.
+    public static readonly Code UploadBeams = new("light beams upload", 0x10F6C40, "40 55 56 57 41 54 41 55 41 56 41 57");
+    public static readonly Code UploadGlows = new("light glows upload", 0x10F6970, "4C 8B DC 49 89 5B 20 49 89 53 10 55");
+    public const int RendererVtableA = 0x2EC1450, RendererVtableB = 0x2EC2B70;
     public static readonly Code[] Navigation = [NavCtor, NavDtor, NearestEvent, NearestBucketList, NearestRoadTrip, NearestBoard, NearestBarnFind, LockWeakWorld];
     public const int SimField = 0x48, SimPausedField = 0x28, WorldField = 0x98, TimeOfDayField = 0x480;
     public static readonly Code WorldTimeOfDay = new("World time of day getter", 0x2E1F90, "48 8B 81 80 04 00 00 C3");
@@ -290,4 +360,109 @@ internal static partial class Addresses
         FmodStudioUpdate, FmodGetLowLevel, FmodCreateSound, FmodPlaySound, FmodGetListener, FmodGetSoftwareFormat,
         FmodSet3D, FmodSet3DMinMax, FmodSetVolume, FmodSetPaused, FmodStop, FmodSetPriority, FmodSetVolumeRamp,
     ];
+
+    // The trip between the maps (FH2 EventLab's travel.cpp): an entity group of the SDK's own (EntityModel\
+    // entities_fh2dotnet_<map>.xml, set with set_file) whose GameStateMachineComponent autostarts the game's
+    // track_swap.root_island / root_mainland. Loaded from inside a running state flow only (the context is the flow's,
+    // from a thread-local): free roam's pause flow update, States::WaitForPause (vtable 0x2D2F6F8, slot +0x70 =
+    // 0x964810), after it, when it took no transition (0x19281B0). FlowContext(nullptr); EntitySystem(context,
+    // Shared* out); GroupManager(system, Shared* out); LoadGroup(manager, Shared* receipt, std::string* name, Shared*
+    // parent, true, false). Shared = { p, control block } (uses at +8, weak at +0xC; vtable [0] dispose, [1] delete).
+    public static readonly Code FlowContext = new("state flow context", 0x19242B0, "8B 0D 22 A9 C2 01 65 48 8B 04 25 58");
+    public static readonly Code FlowTookTransition = new("state flow took a transition", 0x19281B0, "8B 0D 22 6A C2 01 65 48 8B 04 25 58");
+    public static readonly Code EntitySystemOf = new("entity system of a context", 0x867DC0, "40 53 48 83 EC 30 48 8B 49 10 48 8B");
+    public static readonly Code EntityGroupManager = new("entity group manager", 0x52BAB0, "40 53 48 83 EC 30 48 81 C1 F8 00 00");
+    public static readonly Code LoadEntityGroup = new("load entity group", 0x50A6B0, "4C 89 4C 24 20 4C 89 44 24 18 48 89");
+    public static readonly Code StringAssign = new("std::string assign", 0x22C300, "48 89 5C 24 08 48 89 74 24 10 57 48");
+    public static readonly Code WaitForPauseUpdate = new("States::WaitForPause update", 0x964810, "48 89 5C 24 08 57 48 83 EC 70 48 8B");
+    public static readonly Code[] MapTravel =
+        [FlowContext, FlowTookTransition, EntitySystemOf, EntityGroupManager, LoadEntityGroup, StringAssign, GameDelete, WaitForPauseUpdate];
+    public const int WaitForPauseUpdateSlot = 0x2D2F6F8 + 0x70;
+    // The loaded world (ExtraOptions' finding, as EventLab reads it): *(0x365AD70) + 8, its track id.
+    public const int WorldTrackGlobal = 0x365AD70, WorldTrackId = 8;
+
+    // Every event, bucket list, road trip stop, bonus board and barn find (World.Places): the world (LockWeakWorld on the
+    // navigation module +8), a kind's query(world, Shared* out) (each wraps 0x1905FA0 with its component's type key, checked
+    // in the bytes here), its entities in a std::map at query +0xA0 (MSVC tree: left +0, parent +8, right +0x10, isnil
+    // +0x19; the entity at node +0x30), and each entity's component(entity, Shared* out) (null when it hasn't one). The
+    // entity's name: a std::string* at +0x48.
+    public static readonly Code PlaceQueryEvent = new("career event query", 0x454CE0, "48 89 5C 24 08 57 48 83 EC 30 8B 05 58 45 06 03 48 8B DA 48 8B F9 C7 44 24 20 00 00 00 00 A8 01 75 1A 83 C8 01 48 8D 0D 1C 45 06 03 BA 04 00 00 00 89 05 31 45 06 03 E8 D4 35 44 01 4C 8D 05 05 45 06 03");
+    public static readonly Code PlaceQueryBucket = new("bucket list query", 0x426650, "48 89 5C 24 08 57 48 83 EC 30 8B 05 00 18 09 03 48 8B DA 48 8B F9 C7 44 24 20 00 00 00 00 A8 01 75 1A 83 C8 01 48 8D 0D C4 17 09 03 BA 04 00 00 00 89 05 D9 17 09 03 E8 64 1C 47 01 4C 8D 05 AD 17 09 03");
+    public static readonly Code PlaceQueryRoadTrip = new("road trip location query", 0x454D40, "48 89 5C 24 08 57 48 83 EC 30 8B 05 B0 1A 06 03 48 8B DA 48 8B F9 C7 44 24 20 00 00 00 00 A8 01 75 1A 83 C8 01 48 8D 0D 74 1A 06 03 BA 04 00 00 00 89 05 89 1A 06 03 E8 74 35 44 01 4C 8D 05 5D 1A 06 03");
+    public static readonly Code PlaceQueryBoard = new("bonus board query", 0x454DA0, "48 89 5C 24 08 57 48 83 EC 30 8B 05 28 46 06 03 48 8B DA 48 8B F9 C7 44 24 20 00 00 00 00 A8 01 75 1A 83 C8 01 48 8D 0D EC 45 06 03 BA 04 00 00 00 89 05 01 46 06 03 E8 14 35 44 01 4C 8D 05 D5 45 06 03");
+    public static readonly Code PlaceQueryBarn = new("barn find query", 0x3D0000, "48 89 5C 24 08 57 48 83 EC 30 8B 05 60 73 0E 03 48 8B DA 48 8B F9 C7 44 24 20 00 00 00 00 A8 01 75 1A 83 C8 01 48 8D 0D 24 73 0E 03 BA 04 00 00 00 89 05 39 73 0E 03 E8 B4 82 4C 01 4C 8D 05 0D 73 0E 03");
+    public static readonly Code EventComponent = new("career event component", 0x454E90, "40 53 48 83 EC 30 48 83 C1 68 48 8B DA C7 44 24 20 00 00 00 00 E8 F6 04 00 00");
+    public static readonly Code PromptComponent = new("activation prompt component", 0x455040, "40 53 48 83 EC 30 48 83 C1 68 48 8B DA C7 44 24 20 00 00 00 00 E8 06 0A 00 00");
+    public static readonly Code DestinationComponent = new("destination prompt component", 0x454EC0, "40 53 48 83 EC 30 48 83 C1 68 48 8B DA C7 44 24 20 00 00 00 00 E8 86 05 00 00");
+    public static readonly Code BoardComponent = new("bonus board component", 0x454EF0, "40 53 48 83 EC 30 48 83 C1 68 48 8B DA C7 44 24 20 00 00 00 00 E8 16 06 00 00");
+    public static readonly Code BoardObjectComponent = new("bonus board object component", 0x454FB0, "40 53 48 83 EC 30 48 83 C1 68 48 8B DA C7 44 24 20 00 00 00 00 E8 56 08 00 00");
+    public static readonly Code BucketComponent = new("bucket list slot component", 0x3D0360, "40 53 48 83 EC 30 48 83 C1 68 48 8B DA C7 44 24 20 00 00 00 00 E8 F6 0A 00 00");
+    public static readonly Code BarnComponent = new("barn find component", 0x3D02A0, "40 53 48 83 EC 30 48 83 C1 68 48 8B DA C7 44 24 20 00 00 00 00 E8 F6 07 00 00");
+    public static readonly Code PromptPosition = new("ActivationPromptComponentBase::GetPreNavigatePositionPrecise", 0x409FE0, "48 89 5C 24 08 57 48 83 EC 20 48 8B");
+    public static readonly Code BoardPosition = new("bonus board position", 0x556B30, "40 53 48 83 EC 20 48 8B 89 A0 01 00");
+    public static readonly Code BarnPosition = new("barn find position", 0x401F10, "40 57 48 83 EC 70 48 C7 44 24 20 FE");
+    public static readonly Code BucketDiscovered = new("bucket list slot discovered", 0x43E120, "4C 8B DC 57 48 83 EC 60 49 C7 43 B8");
+    public static readonly Code BucketSkipped = new("bucket list slot skipped", 0x43E1F0, "48 89 5C 24 08 48 89 74 24 18 57 48");
+    public static readonly Code BucketChallenge = new("bucket list slot challenge", 0x43BF90, "48 89 7C 24 20 41 56 48 83 EC 30 45");
+    public static readonly Code EventRecord = new("career event record lookup", 0x3AA8B0, "4C 8B 01 49 8B C8 49 8B 40 08 80 78");
+    public static readonly Code EventRecordValid = new("career event record valid", 0x3AC4A0, "33 C0 39 41 38 0F 9F C0 C3");
+    public static readonly Code EventUnlockState = new("career event unlock state", 0x3A9D80, "48 8B C4 57 48 83 EC 60 48 C7 40 B8");
+    public static readonly Code CareerOf = new("career of a player manager", 0x2DDE80, "40 57 48 83 EC 30 48 C7 44 24 20 FE");
+    public static readonly Code[] Places =
+    [
+        LockWeakWorld, PlaceQueryEvent, PlaceQueryBucket, PlaceQueryRoadTrip, PlaceQueryBoard, PlaceQueryBarn, EventComponent, PromptComponent,
+        DestinationComponent, BoardComponent, BoardObjectComponent, BucketComponent, BarnComponent, PromptPosition, BoardPosition, BarnPosition,
+        BucketDiscovered, BucketSkipped, BucketChallenge, EventRecord, EventRecordValid, EventUnlockState, CareerOf,
+    ];
+    public const int QueryEntities = 0xA0, TreeLeft = 0, TreeParent = 8, TreeRight = 0x10, TreeIsNil = 0x19, TreeEntity = 0x30, EntityName = 0x48;
+    public const int EventRecordsGlobal = 0x34B6640, EventIdField = 0xB0, EventUnlockId = 0xD0, PlayerCareerField = 0x1A8, CareerUnlocks = 0xF0;
+    public const int DestinationVisible = 0x638, DestinationLocationId = 0x618;
+    public const int BoardState = 0x100, BarnState = 0xE0, BarnModelId = 0x108, BucketChallengeId = 0xC;
+
+    // An extra car in the world (World.SpawnCar), as the traffic's model cache (0x840260) and its request handler (0x840870)
+    // ask for a car: a CarInit (0x5C0 bytes; the ForzaCar keeps a pointer to it, car+0x5330) filled from Data_Car, the
+    // CarModule (world+0xF8, as World::GetCarSpawnModule is) asked for it, the load polled, then the entity the CarModule
+    // makes for it (its map at +0xA0, ForzaCar* -> shared_ptr<Entity>, OnCarAdded 0x4BECD0) put down with its AI
+    // component's Spawn (vtable slot 7, as BucketListCarComponent::PlaceCar and the lane spawn 0x727B80 do). The kind at
+    // CarInit+0x488 picks the entity's template (0x4BB170): 2 traffic_car, 8 dummy_car (the model with physics, no AI).
+    public static readonly Code CarInitCtor = new("CarInit::CarInit", 0xF52390, "48 89 4C 24 08 57 48 83 EC 30 48 C7");
+    public static readonly Code CarInitFromModel = new("CarInit from a Data_Car id", 0x83BD30, "40 55 53 56 57 41 56 48 8D AC 24 20");
+    public static readonly Code GetCarModule = new("World::GetCarModule", 0x2640D0, "40 53 48 83 EC 30 48 81 C1 F8 00 00");
+    public static readonly Code RequestCar = new("CarModule::RequestCar", 0x4AF0A0, "48 8B C4 57 48 83 EC 60 48 C7 40 E0");
+    public static readonly Code CarLoadFinished = new("CarLoading::LoadRequest::IsFinished", 0xFD0750, "8B 41 20 83 F8 07 74 13 8B 41 20 83");
+    public static readonly Code RequestUnload = new("CarModule::RequestUnload", 0x4C2340, "40 57 48 83 EC 50 48 C7 44 24 28 FE");
+    public static readonly Code CarAIComponent = new("entity's BaseCarAIComponent", 0x3D0330, "40 53 48 83 EC 30 48 83 C1 68 48 8B");
+    public static readonly Code CarAISpawn = new("BaseCarAIComponent::Spawn", 0x727DF0, "48 8B C4 57 48 81 EC 80 00 00 00 48");
+    // The car's place in the loader's 32 (CarInit+0x234, copied into the car at +0x110). QueueLoad (0xFD08B0) picks the
+    // first free one in 0-29 for a dummy car, 12-29 for traffic (a command-line option, on in the PC build, makes it pick
+    // even when one is set). Every loaded car keeps its place, despawned or not (the traffic's and the Drivatars' cars stay
+    // loaded), so with your car, 11 Drivatars and 18 traffic cars they're full: SpawnCar asks the game's own picker
+    // first, and when there's none has the AICarLoadingModule (world+0xF8 by its type id, as the CarModule is) unload its
+    // traffic cars, as the game does, and asks again.
+    public static readonly Code PickCarSlot = new("CarLoading::Manager pick a free slot", 0xFCEEE0, "48 8B C4 56 57 41 56 48 83 EC 50 48");
+    public static readonly Code SimulationOf = new("the ForzaSimulation", 0x6AE290, "48 8B 0D C9 D7 DF 02 BA 01 00 00 00");
+    public static readonly Code FindModule = new("World find a module by type id", 0x21D7C0, "48 89 5C 24 08 48 89 6C 24 10 48 89");
+    public static readonly Code AICarLoadingTypeId = new("AICarLoadingModule::GetTypeId", 0x71F880, "40 53 48 83 EC 20 8B 05 64 7D D9 02");
+    public static readonly Code UnloadAllTraffic = new("AICarLoadingModule::UnloadAllTraffic", 0x7297E0, "48 8B 89 08 01 00 00 48 8B 01 48 FF");
+    public static readonly Code[] SpawnCar =
+        [CarInitCtor, CarInitFromModel, GetCarModule, RequestCar, CarLoadFinished, RequestUnload, CarAIComponent, CarAISpawn, LockWeakWorld,
+         PickCarSlot, SimulationOf, FindModule, AICarLoadingTypeId, UnloadAllTraffic];
+    public const int WorldModules = 0xF8;
+
+    // Driving another car without the garage (Player.DriveCar), as a bucket list challenge does (its start, 0x4110C0):
+    // the local player's car choice (ForzaPlayerChoices, profile slot 0x100) set to a Data_Car id and colour, every
+    // player's choice committed (the player manager's slot 0xB8), then the game's car_reload flow (World.MapTravel.cs)
+    // unloads the car and loads the choice where it stood. Back: the choice set to the garage's current car (slot 0x1A8,
+    // as Pause > My Cars does), and the flow again. Nothing is saved: the choice is only in memory (its garage id -1).
+    public static readonly Code ChoiceSetModel = new("ForzaPlayerChoices set car by model id", 0x2A1510, "40 57 48 81 EC F0 00 00 00 48 C7 44");
+    public static readonly Code ChoiceSetColour = new("ForzaPlayerChoices set colour", 0x2A2AC0, "48 89 5C 24 08 57 48 83 EC 20 48 8B");
+    public static readonly Code ChoiceSetGarageCar = new("ForzaPlayerChoices set car from the garage", 0x2A0DC0, "48 8B C4 41 56 48 81 EC 80 02 00 00");
+    public static readonly Code GarageCurrentCarId = new("Garage::GetCurrentCarId", 0x2DCAB0, "40 53 48 83 EC 40 48 C7 44 24 20 FE");
+    public static readonly Code[] DriveCar = [ChoiceSetModel, ChoiceSetColour, ChoiceSetGarageCar, GarageCurrentCarId];
+    public const int ChoiceSetModelSlot = 0x1B8 / 8, ChoiceSetColourSlot = 0x58 / 8, CommitChoicesSlot = 0xB8 / 8;
+    public const int CarLoadManagerGlobal = 0x365ABF0, CarInitSlot = 0x234, NoCarSlot = 0xFFFF;
+    public const int CarInitSize = 0x5C0, CarInitKind = 0x488, CarInitLock = 0x588, CarInitLockSpin = 0x600;
+    public const int InitCriticalSectionImport = 0x1DD1108;   // the import InitializeCriticalSectionAndSpinCount
+    public const int LoadRequestState = 0x20, LoadRequestCar = 0x28, LoadRequestNoSlot = 0xC;
+    public const int CarModuleCars = 0xA0, CarTreeKey = 0x20, CarTreeEntity = 0x28, AISpawnSlot = 7;
 }

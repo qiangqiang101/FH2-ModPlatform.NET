@@ -31,6 +31,70 @@ public static unsafe class Radio
         remove { lock (s_lock) s_changed.Remove(value); }
     }
 
+    /// <summary>
+    /// The radio's stations, as the game lists them ("Horizon Pulse", "Horizon Bass Arena"... and "Xbox Music" when it's
+    /// there); empty before the radio is up. Game thread only.
+    /// </summary>
+    public static IReadOnlyList<string> Stations
+    {
+        get
+        {
+            Game.RequireGameThread("Radio.Stations");
+            var names = new List<string>();
+            WithRadioUi(ui =>
+            {
+                // MSVC's std::map: its head node at +0, the tree's leftmost node the head's left; nodes in order.
+                if (!GameCode.TryRead<nint>(ui + Addresses.RadioStationMap, out var head) || head == 0) return;
+                static bool Nil(nint n) => !GameCode.TryRead<byte>(n + 0x19, out var f) || f != 0;
+                GameCode.TryRead<nint>(head, out var n);
+                for (int i = 0; i < 64 && n != 0 && !Nil(n); i++)
+                {
+                    GameCode.TryRead<int>(n + 0x20, out var key);
+                    var name = GameCode.ReadStdString(n + 0x28);
+                    if (key != 0 && name.Length > 0) names.Add(name);   // 0 is "off"
+                    GameCode.TryRead<nint>(n + 0x10, out var r);
+                    if (!Nil(r))
+                    {
+                        n = r;
+                        while (GameCode.TryRead<nint>(n, out var l) && !Nil(l)) n = l;
+                    }
+                    else
+                    {
+                        GameCode.TryRead<nint>(n + 8, out var p);
+                        while (!Nil(p) && GameCode.TryRead<nint>(p + 0x10, out var pr) && pr == n)
+                        {
+                            n = p;
+                            GameCode.TryRead<nint>(p + 8, out p);
+                        }
+                        n = p;
+                    }
+                }
+            });
+            return names;
+        }
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, nint> s_stationNames = new();
+
+    /// <summary>
+    /// Tunes the radio to <paramref name="station"/> (one of <see cref="Stations"/>), as the game's own scripts do. False
+    /// if the radio isn't up, or on a game build the SDK doesn't know. Game thread only.
+    /// </summary>
+    public static bool SetStation(string station)
+    {
+        Game.RequireGameThread("Radio.SetStation");
+        var b = Game.Base;
+        if (Game.Mismatch(b, [Addresses.SetStation]) is not null) return false;
+        if (!GameCode.TryRead<nint>(b + Addresses.RadioSystemGlobal, out var radio) || radio == 0) return false;
+        if (!GameCode.TryRead<nint>(radio, out var vt) || vt != b + Addresses.RadioSystemVtable) return false;
+        var set = *(nint*)(vt + Addresses.SetStationSlot);
+        if (set != b + Addresses.SetStation.Offset && !GameCode.SlotMatchesBuild(vt + Addresses.SetStationSlot, b + Addresses.SetStation.Offset))
+            return false;
+        var name = s_stationNames.GetOrAdd(station, GameCode.NewStdString);
+        ((delegate* unmanaged<nint, nint, ulong>)set)(radio, name);
+        return true;
+    }
+
     /// <summary>The next station, as the game's D-pad right does. Game thread only.</summary>
     public static bool Next() => Change(true);
 
@@ -42,14 +106,25 @@ public static unsafe class Radio
         Game.RequireGameThread("Radio.Next / Previous");
         var b = Game.Base;
         if (Game.Mismatch(b, [Addresses.GetRadioUi, Addresses.ChangeStation]) is not null) return false;
-        var uis = *(nint*)(b + Addresses.RadioUisGlobal);
-        if (uis == 0) return false;
+        return WithRadioUi(ui => ((delegate* unmanaged<nint, int, ulong>)(Game.Base + Addresses.ChangeStation.Offset))(ui, next ? 1 : 0));
+    }
+
+    // The radio UI, a shared reference for the call.
+    private static bool WithRadioUi(Action<nint> use)
+    {
+        var b = Game.Base;
+        if (Game.Mismatch(b, [Addresses.GetRadioUi, Addresses.ChangeStation]) is not null) return false;
+        if (!GameCode.TryRead<nint>(b + Addresses.RadioUisGlobal, out var uis) || uis == 0) return false;
         var radio = stackalloc nint[2];   // a shared_ptr: the UI, its count
         radio[0] = radio[1] = 0;
         ((delegate* unmanaged<nint, nint*, nint>)(b + Addresses.GetRadioUi.Offset))(uis, radio);
-        if (radio[0] != 0) ((delegate* unmanaged<nint, int, ulong>)(b + Addresses.ChangeStation.Offset))(radio[0], next ? 1 : 0);
-        World.ReleaseShared(radio[1]);
-        return radio[0] != 0;
+        try
+        {
+            if (radio[0] == 0) return false;
+            use(radio[0]);
+            return true;
+        }
+        finally { World.ReleaseShared(radio[1]); }
     }
 
     private static void Start()

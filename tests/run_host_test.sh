@@ -116,6 +116,27 @@ expect 'TestMod.NET set_mod_description "T[mod.description]SDK test mod"'
 expect 'TestMod.NET show_message_box confirm "Reset?" "Sure?" 2 choices, first "Keep", focus 1'
 expect "box chose 1"
 expect "box chose -1"
+expect 'TestMod.NET show_message_box note "Saved" "(null)" 1 choices, first "OK", focus 0, no Back'
+expect 'TestMod.NET add_page_text TestMod_Tag reads "tag for 0x1234"'
+expect "TestMod.NET page_text_changed TestMod_Tag page 0000000000000000"
+expect "TestMod.NET set_page_tile_icon Stats /ForzaUI;component/Textures/Anthem/Icons/PauseMenu/RoadTripProgress.png"
+expect "TestMod.NET fast_travel 1.0 2.0 3.0"
+expect "close True, map True, travel True"
+expect "Platform.NET set_file EntityModel/entities_fh2dotnet_island.xml (352 bytes)"
+expect "Platform.NET set_file EntityModel/entities_fh2dotnet_mainland.xml (354 bytes)"
+expect "TestMod.NET add_hud_layer parts=0x60 lease=3000"
+expect "hud status: Available"
+expect "TestMod.NET add_hud_canvas numbers=1 texts=1 switches=0 bindings=2 again=yes"
+expect "hud: offered True, version 4, layer True, canvas True"
+expect 'TestMod.NET set_hud_canvas_text T0="hello"'
+expect "TestMod.NET set_hud_canvas_numbers 1 first=0.5"
+expect "TestMod.NET show_hud_layer 0x40"
+expect "TestMod.NET hold_game_hud 1"
+expect "TestMod.NET post_hud_feed TestMod: feed line"
+expect "hud now: Available, OnScreen"
+expect "native call: 29.25, 1.5, hash True, 72 natives"
+expect "native check: GARAGE::IS_FULL takes 1 argument(s), not 0"
+expect "native check: GARAGE::IS_FULL has to be called on the game's thread"
 expect "TestMod.NET set_page_help Stats 3 prompts [glyph 3 vk 0x0 word 0 hotkey (null) label Refresh] [glyph 4 vk 0x0 word 4 hotkey (null) label (null)] [glyph 0 vk 0x0 word 0 hotkey Test label Test]"
 expect "TestMod.NET set_page_hints Stats 2 first First hint"
 expect "TestMod.NET show_page_hint Stats 1 kind 1"

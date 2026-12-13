@@ -2,12 +2,16 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
 using FH2ModPlatform;
+using FH2ModPlatform.Interop;
 
 namespace FH2;
 
 /// <summary>A car the game has: its id (Data_Car.Id, the game's "ordinal") and names.</summary>
 public sealed record CarInfo(int Id, string ShortName, string FullName)
 {
+    /// <summary>The manufacturer ("Ferrari", "Alfa Romeo"), from the game's database; "" if it couldn't be read.</summary>
+    public string Make { get; init; } = "";
+
     public override string ToString() => $"{ShortName} ({Id})";
 }
 
@@ -57,8 +61,12 @@ public static partial class CarCatalog
                 if (id >= 10000) id -= 10000;
                 (m.Groups[1].Value == "ModelShort" ? shortNames : fullNames)[id] = text;
             }
+            var makes = Makes(zip);
             return shortNames
-                .Select(kv => new CarInfo(kv.Key, kv.Value, fullNames.GetValueOrDefault(kv.Key, kv.Value)))
+                .Select(kv => new CarInfo(kv.Key, kv.Value, fullNames.GetValueOrDefault(kv.Key, kv.Value))
+                {
+                    Make = makes.GetValueOrDefault(kv.Key, ""),
+                })
                 .OrderBy(c => c.ShortName, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
@@ -67,6 +75,37 @@ public static partial class CarCatalog
             return [];
         }
     }
+
+    // Each car's make: Data_Car.MakeID in the game's database (media\stripped\gamedbRC.slt, SQLite, read with Windows'
+    // own winsqlite3, read-only), named by List_CarMake.str's IDS_DisplayName_<make id>.
+    private static Dictionary<int, string> Makes(ZipArchive strings)
+    {
+        var result = new Dictionary<int, string>();
+        try
+        {
+            var entry = strings.Entries.FirstOrDefault(e => e.Name.Equals("List_CarMake.str", StringComparison.OrdinalIgnoreCase));
+            if (entry is null) return result;
+            using var ms = new MemoryStream();
+            using (var s = entry.Open()) s.CopyTo(ms);
+            var names = new Dictionary<int, string>();
+            foreach (var (name, text) in ParseStringTable(ms.ToArray()))
+            {
+                var m = MakePattern().Match(name);
+                if (m.Success) names[int.Parse(m.Groups[1].Value)] = text;
+            }
+            var db = Path.Combine(ModPlatform.GameDir, "media", "stripped", "gamedbRC.slt");
+            if (!File.Exists(db)) return result;
+            foreach (var (car, make) in Sqlite.IntPairs(db, "SELECT Id, MakeID FROM Data_Car"))
+                if (names.TryGetValue(make, out var n)) result[car] = n;
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException or DllNotFoundException or EntryPointNotFoundException)
+        {
+        }
+        return result;
+    }
+
+    [GeneratedRegex(@"^IDS_DisplayName_(\d+)$")]
+    private static partial Regex MakePattern();
 
     [GeneratedRegex(@"^IDS_(ModelShort|DisplayName)_(\d+)$")]
     private static partial Regex NamePattern();

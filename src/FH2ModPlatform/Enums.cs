@@ -22,6 +22,10 @@ public enum ApiLevel : uint
     TitleEntries = 9,
     /// <summary>Platform 2.9.0: pop-ups, tips, message boxes, translations.</summary>
     UiTemplates = 10,
+    /// <summary>Platform 2.9.1: texts of yours in the game's own pages.</summary>
+    PageTexts = 11,
+    /// <summary>Platform 2.9.3: leaving the pause menu, a tile's icon, the map, fast travel.</summary>
+    MapAndTravel = 12,
 }
 
 /// <summary>Controller buttons on pages and title entries (<c>FH2_BUTTON_*</c>).</summary>
@@ -34,6 +38,10 @@ public enum PadButton
     Y = 4,
     LB = 5,
     RB = 6,
+    /// <summary>The View button, on a page of your own design (platform 2.9.3).</summary>
+    View = 7,
+    /// <summary>The Menu button, on a page of your own design (platform 2.9.3).</summary>
+    Menu = 8,
 }
 
 /// <summary>What a page's button handler did (<c>FH2_PAGE_*</c>).</summary>

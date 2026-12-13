@@ -105,6 +105,8 @@ public static unsafe partial class Camera
         return GameCode.TryRead<nint>(camera, out var vt) && vt == Game.Base + Addresses.DirectorVtable ? camera : 0;
     }
 
+    internal static nint DirectorObject => DirectorReady() ? Director() : 0;
+
     private static nint ActiveCamera()
     {
         var d = Director();

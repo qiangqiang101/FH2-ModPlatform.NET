@@ -1,10 +1,10 @@
 # FH2 Mod Platform for .NET
 
-Write [FH2 Mod Platform](https://github.com/Trinculo54/fh2-mod-platform) mods for Forza Horizon 2 in C# or VB.NET. The SDK wraps the whole platform API (API 9, platform 2.8.0): game text, title-screen notices and entries, files, the game database, hooks, byte patches and instruction hooks, settings, pages, hotkeys, commands, sessions and crash dumps. On top of that, the `FH2` classes give you the game itself, without reverse engineering: `Player.Car.Repair()`, `World.Waypoint`, `UI.Notify(...)`, `ANNA.Items("Car").Add(...)` ([below](#the-game-the-fh2-classes)).
+Write [FH2 Mod Platform](https://github.com/Trinculo54/fh2-mod-platform) mods for Forza Horizon 2 in C# or VB.NET. The SDK wraps the whole platform API (API 12, platform 2.9.3): game text, title-screen notices and entries, files, the game database, hooks, byte patches and instruction hooks, settings, pages, hotkeys, commands, sessions and crash dumps, pop-ups, tips, message boxes and translations. On top of that, the `FH2` classes give you the game itself, without reverse engineering: `Player.Car.Repair()`, `World.Waypoint`, `UI.Notify(...)`, `ANNA.Items("Car").Add(...)` ([below](#the-game-the-fh2-classes)).
 
 [![Build](https://github.com/qiangqiang101/FH2-ModPlatform.NET/actions/workflows/build.yml/badge.svg)](https://github.com/qiangqiang101/FH2-ModPlatform.NET/actions/workflows/build.yml)
 
-> **0.12.0 is a preview.** The API can still change before 1.0, and some of the `FH2` classes haven't been tested much in the game yet: see [Known issues](#known-issues).
+> **0.13.0 is a preview.** The API can still change before 1.0, and some of the `FH2` classes haven't been tested much in the game yet: see [Known issues](#known-issues).
 
 ## Requirements
 
@@ -44,7 +44,7 @@ public sealed class MyMod : Mod
     <FH2ModType>MyMod.MyMod</FH2ModType>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="FH2ModPlatform" Version="0.12.0" />
+    <PackageReference Include="FH2ModPlatform" Version="0.13.0" />
   </ItemGroup>
 </Project>
 ```
@@ -78,7 +78,7 @@ If World.Waypoint IsNot Nothing Then Player.TeleportTo(World.Waypoint.Value)
 | `Game` | The game's thread: `Tick` (once a frame while you drive), `Run`/`RunAsync` (code on the game's thread), `PhysicsStep` (every car's physics step), `Rewound`, `CarRelocated`, `IsDriving`, `IsPaused`, `Language` |
 | `Player` | Credits, level, skill points, your car (`Player.Car`), `TeleportTo` (the road nearest a spot, as fast travel does) |
 | `Vehicle` | A car: kind (yours, a Drivatar's, traffic), model, position, direction, speed, gear, rpm, pedals, clutch, redline, boost, `Velocity` (settable in `PhysicsStep`), `IsOnGround`, `Repair`, headlights (`HeadlightsOn`, `HeadlightsAutomatic`), `Indicators`, part animations (`OpenPart`, `PlayAnimation`), `AiDriving`, `ExhaustFlames`, `Backfire` |
-| `World` | Every car, the nearest, cars in range, the time of day and its pace, `Waypoint` (the map's), `RouteToNearest` (an event, a bonus board, a barn find...), `LightLevel` (tunnels) |
+| `World` | Every car, the nearest, cars in range, the time of day and its pace, `Waypoint` (the map's), `RouteToNearest` (an event, a bonus board, a barn find...), `LightLevel` (tunnels), the weather (`SetWeather`), traffic and Drivatars off |
 | `Garage`, `CarCatalog`, `Profile` | Cars you own and adding one, how many there are, `SetCapacity` (more than 550), every car's names, the profile's values |
 | `ANNA` | Entries in FH2 ANNA's menu, in its own lists or yours |
 | `UI` | The HUD's notification: `UI.Notify(title, text)` (for more, `Mod.ShowPopup`) |
@@ -94,7 +94,10 @@ If World.Waypoint IsNot Nothing Then Player.TeleportTo(World.Waypoint.Value)
 | `SettingsTile` | A tile of your own on Pause > Settings, opening your mod's rows |
 | `Skills` | How soon the game can award Wreckage, Lumberjack or Sideswipe again (`SetRetriggerDelay`) |
 | `DebugOverlay` | Lines of text over the game, for watching values while you drive |
-| `Radio` | What's playing (station, song, artist) and changing the station |
+| `GameCode.Call` | The game's own functions, by hash (`Natives.Garage.IsFull`), like GTA V's natives: see the wiki's [Natives](https://github.com/qiangqiang101/FH2-ModPlatform.NET/wiki/Natives) |
+| `Radio` | What's playing (station, song, artist), the stations, changing the station |
+| `Race` | The race: who's where, its checkpoints, the route, `Started` / `CheckpointPassed` / `Finished` |
+| `GameObjects` | The game's objects that natives take |
 | `Livery` | The livery editor's layer limits |
 | `GameDb` | Rewriting the SQL the game runs and answering string keys it lacks: custom upgrade parts |
 
@@ -247,7 +250,7 @@ Everything you need is on `Mod` (per mod) and `ModPlatform` (process-wide). Each
 
 ## Known issues
 
-0.12.0 is a preview. Known so far:
+0.13.0 is a preview. Known so far:
 
 - **A replay after a race crashed the game once**, with several mods installed. It isn't known yet whether the SDK was to blame.
 - **Not tested much in the game yet:** `Camera.Shake`, `Hud.SetGaugeItem`, `DebugOverlay`, `Game.Rewound` and `CarRelocated`, `MapView`, `PhotoCamera`, `GarageCamera`, `Garage.Add`, `GameInput.PlayWithoutController`, and nitro on Drivatars' cars (`Vehicle.ExhaustFlames` on other cars). They're built from what other mods found and checked against the game's code, but may not behave as described.
@@ -270,6 +273,12 @@ Run `tests/check_layout.sh` after updating the platform submodule. When the plat
 On GitHub, [.github/workflows/build.yml](.github/workflows/build.yml) builds and tests it on Windows: publishing a release attaches the zip and the SDK package to it (the tag has to match the version in `CMakeLists.txt` and `FH2ModPlatform.csproj`), a nightly build runs when there were commits that day, and *Run workflow* builds on demand. Nightly and manual builds are kept as artifacts for 14 days.
 
 In Git Bash, the scripts restore `ProgramFiles(x86)`, which bash drops and NativeAOT needs to find the linker. In cmd or PowerShell, `dotnet publish -p:FH2ModHosting=Aot` works as it is.
+
+## Credits
+
+- **[FH2 Mod Platform](https://github.com/Trinculo54/fh2-mod-platform)** by Trinculo54: what this SDK is built on.
+- **[FH2 Modding Guide](https://github.com/Trinculo54/FH2-Modding-Guide)** by Trinculo54: its symbols (a PDB with names for the game's functions and classes) help find and check the game code the `FH2` classes use.
+- **The FH2 mods whose findings the `FH2` classes build on:** FH2 ANNA, ANNA-DroneMode, FnFNitro, FH2 Underglow, FH2 NoPause, FH2 Livery Layer Patch, XboxMusicRadio and Garage Size; [FH2-CameraMods](https://github.com/Deuquan/FH2-CameraMods) by Deuquan, [Forza Horizon 2 Extra Options](https://github.com/RokkuDayo/ForzaHorizon2_ExtraOptions) by RokkuDayo, [FH2 Virtual Dashboard](https://github.com/suderek22/FH2_VirtualDashboard) by suderek22 and [WreckingBall](https://github.com/Trinculo54/WreckingBall) by Trinculo54. From the last four, only facts about the game (addresses, offsets, what a function does) are used, with code of our own.
 
 ## License
 

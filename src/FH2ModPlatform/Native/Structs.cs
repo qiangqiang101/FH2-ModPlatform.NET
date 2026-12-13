@@ -177,6 +177,7 @@ public unsafe struct FH2MessageBox
     public uint Focus;
     public delegate* unmanaged<void*, byte*, uint, void> OnChoose;   // FH2_BOX_BACK = 0xFFFFFFFF
     public void* User;
+    public uint NoBack;      // API 12: no Back item (B still closes it); an older platform ignores it
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -292,4 +293,72 @@ public unsafe struct FH2ModApi
     public delegate* unmanaged<FH2Mod*, byte*, FH2Prompt*, uint, int> SetPageHelp;
     public delegate* unmanaged<FH2Mod*, byte*, byte**, uint, int> SetPageHints;
     public delegate* unmanaged<FH2Mod*, byte*, int, uint, int> ShowPageHint;
+
+    // API 11 (platform 2.9.1): texts of a mod's in the game's own pages.
+    public delegate* unmanaged<FH2Mod*, byte*, delegate* unmanaged<void*, void*, byte*, nuint, void>, void*, int> AddPageText;
+    public delegate* unmanaged<FH2Mod*, byte*, void*, void> PageTextChanged;
+
+    // API 12 (platform 2.9.3): leaving the pause menu, a tile's icon, the map, fast travel.
+    public delegate* unmanaged<FH2Mod*, int> CloseMenus;
+    public delegate* unmanaged<FH2Mod*, byte*, byte*, int> SetPageTileIcon;
+    public delegate* unmanaged<FH2Mod*, int> OpenMap;
+    public delegate* unmanaged<FH2Mod*, float*, int> FastTravel;
+}
+
+// ---- fh2mod_hud.h: the HUD layer (an interface, "FH2Platform.HudLayer") ----
+
+/// <summary>A mod's HUD layer (add_hud_layer).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct FH2HudLayer
+{
+    public uint Size;
+    public uint Parts;
+    public uint LeaseMs;
+    public delegate* unmanaged<void*, uint, void> OnStatus;
+    public void* User;
+}
+
+/// <summary>A layer's canvas (add_hud_canvas, interface version 3; XamlAgain and User from version 4).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct FH2HudCanvas
+{
+    public uint Size;
+    public byte* Xaml;
+    public uint Numbers;
+    public uint Texts;
+    public uint Switches;
+    public delegate* unmanaged<void*, byte*> XamlAgain;
+    public void* User;
+}
+
+/// <summary>A feed line (post_hud_feed, interface version 2).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct FH2HudFeedLine
+{
+    public uint Size;
+    public byte* Name;
+    public byte* Text;
+    public uint Style;
+    public uint Ms;
+}
+
+/// <summary>The HUD layer interface. set_hud_state's FH2HudState isn't bound: its slot is a bare pointer.</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct FH2HudInterface
+{
+    public uint Size;
+    public uint Version;
+    public delegate* unmanaged<FH2Mod*, FH2HudLayer*, int> AddHudLayer;
+    public void* SetHudState;
+    public delegate* unmanaged<FH2Mod*, int, float, int> SetHudValue;
+    public delegate* unmanaged<FH2Mod*, uint, int> ShowHudLayer;
+    public delegate* unmanaged<FH2Mod*, int, int> PulseHud;
+    public delegate* unmanaged<FH2Mod*, uint> HudStatus;
+    public delegate* unmanaged<FH2Mod*, int, int> HoldGameHud;
+    public delegate* unmanaged<FH2Mod*, uint, int> PlayUiSound;
+    public delegate* unmanaged<FH2Mod*, FH2HudFeedLine*, int> PostHudFeed;
+    public delegate* unmanaged<FH2Mod*, FH2HudCanvas*, int> AddHudCanvas;
+    public delegate* unmanaged<FH2Mod*, float*, uint, int> SetHudCanvasNumbers;
+    public delegate* unmanaged<FH2Mod*, uint, byte*, int> SetHudCanvasText;
+    public delegate* unmanaged<FH2Mod*, uint, int> SetHudCanvasSwitches;
 }

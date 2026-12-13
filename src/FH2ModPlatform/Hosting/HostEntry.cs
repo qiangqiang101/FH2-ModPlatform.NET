@@ -68,6 +68,8 @@ public static unsafe partial class HostEntry
             ModPlatform.GameOwner = host;
             // Before the game builds its HUD: notifications need to see its notification panel being made.
             FH2.UI.Prepare();
+            // The entity groups World.TravelTo starts the game's trips between the maps with: files, so only now.
+            FH2.World.PrepareMapTravel();
             // Every hosted mod shares this runtime, so their Console output is the host's to log.
             LogWriter.Redirect(Log);
             s_modsDir = new string(modsDir);

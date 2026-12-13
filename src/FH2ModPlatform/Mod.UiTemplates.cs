@@ -143,6 +143,7 @@ public abstract unsafe partial class Mod
             Focus = (uint)Math.Clamp(box.Focus, 0, box.Choices.Count - 1),
             OnChoose = box.Chosen is null ? null : &Callbacks.BoxChosen,
             User = box.Chosen is null ? null : Root(box.Chosen),
+            NoBack = box.NoBack ? 1u : 0,
         };
         return Api->ShowMessageBox(H, &b) != 0;
     }

@@ -179,7 +179,7 @@ public abstract unsafe partial class Mod
         return Api->SetPageXaml(H, u.Str(pageKey), u.Str(resources), u.Str(content), u.Str(help)) != 0;
     }
 
-    /// <summary>Slot <paramref name="slot"/> (0..15), bound in XAML as FH2Mod_Slot_&lt;n&gt;.</summary>
+    /// <summary>Slot <paramref name="slot"/> (0..127 from platform 2.9.3, 0..15 before), bound in XAML as FH2Mod_Slot_&lt;n&gt;.</summary>
     public int GetPageSlot(string pageKey, int slot)
     {
         ModPlatform.Require(ApiLevel.Pages, nameof(GetPageSlot));

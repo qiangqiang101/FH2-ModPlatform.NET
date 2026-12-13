@@ -178,6 +178,8 @@ public sealed unsafe partial class Vehicle
     /// True while the game's AI drives the car. Setting it on hands your car to the AI driver, as FH2 ANNA's autodrive
     /// does: it drives the route the game is following (an event's, a race's, a road trip's). In free roam, a GPS
     /// route needs the sat-nav's route tracking started too, which this doesn't do. Setting it off gives the car back.
+    /// At an event's finish line the game takes the car and drives it itself: let go then without touching the car (no
+    /// rewind, no brake, no driver change), or the race hangs with no rewards (FH2 ANNA's finding).
     /// Game thread only; does nothing on a game build the SDK doesn't know.
     /// </summary>
     public bool AiDriving

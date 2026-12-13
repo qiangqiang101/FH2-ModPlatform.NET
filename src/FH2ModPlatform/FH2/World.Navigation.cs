@@ -24,6 +24,7 @@ public enum Destination
 public static unsafe partial class World
 {
     private static nint s_nav;   // the CareerNavigationModule, caught as it's made
+    internal static nint NavigationObject => s_navState == 1 ? s_nav : 0;
     private static void** s_navCtorSlot, s_navDtorSlot;
     private static int s_navState;   // 0 not asked for, 1 hooked, -1 off
     private static bool s_toldPrepare;

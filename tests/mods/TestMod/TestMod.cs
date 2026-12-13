@@ -5,6 +5,12 @@ namespace TestMod;
 
 public sealed class TestMod : Mod
 {
+    // Native calls (GameCode.CallFunction): seven arguments, mixed integers and floats, three of them on the stack.
+    private delegate double MixFn(long a, float b, nint c, double d, int e, float f, long g);
+    private delegate float HalfFn(float x);
+    private static readonly MixFn s_mix = (a, b, c, d, e, f, g) => a + b + c + d + e + f + g;
+    private static readonly HalfFn s_half = x => x / 2;
+
     // Each reload is a new assembly (statics start over), in a load context named TestMod#2, #3...
     private readonly string _copy = System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(typeof(TestMod).Assembly)?.Name ?? "?";
 
@@ -41,6 +47,33 @@ public sealed class TestMod : Mod
             Focus = 1,
             Chosen = c => Log($"box chose {c}"),
         });
+        ShowMessageBox(new MessageBoxOptions("note", "Saved", ["OK"]) { NoBack = true });
+
+        // The HUD layer: a canvas, its texts and numbers, the feed.
+        HudLayer.StatusChanged += st => Log($"hud status: {st}");
+        Log($"hud: offered {HudLayer.IsOffered}, version {HudLayer.Version}, " +
+            $"layer {HudLayer.Add(HudParts.Canvas | HudParts.Feed, 3000)}, " +
+            $"canvas {HudLayer.AddCanvas("<TextBlock Text=\"{Binding T0}\" Opacity=\"{Binding N0}\" />", 1, 1, xamlAgain: () => null)}");
+        HudLayer.SetText(0, "hello");
+        HudLayer.SetText(0, "hello");   // unchanged: not sent again
+        HudLayer.SetNumbers([0.5f]);
+        HudLayer.Show(HudParts.Canvas);
+        HudLayer.HoldGameHud(true);
+        HudLayer.PostFeed("TestMod", "feed line", HudFeedStyle.Orange);
+        Log($"hud now: {HudLayer.Status}");
+
+        // Native calls: the thunk, the hashes, and Call's checks.
+        var mix = System.Runtime.InteropServices.Marshal.GetFunctionPointerForDelegate(s_mix);
+        var half = System.Runtime.InteropServices.Marshal.GetFunctionPointerForDelegate(s_half);
+        Log(System.FormattableString.Invariant($"native call: {GameCode.CallFunction<double>(mix, 1L, 2.5f, (nint)3, 4.25, 5, 6.5f, 7L)}, {GameCode.CallFunction<float>(half, 3f)}, hash {GameCode.Hash("GARAGE::IS_FULL") == Natives.Garage.IsFull}, {GameCode.Natives.Count} natives"));
+        try { GameCode.Call(Natives.Garage.IsFull); } catch (ArgumentException e) { Log("native check: " + e.Message); }
+        try { GameCode.Call(Natives.Garage.IsFull, (nint)0); } catch (InvalidOperationException e) { Log("native check: " + e.Message); }
+
+        // API 11 and 12.
+        AddPageText("TestMod_Tag", page => $"tag for 0x{page:X}");
+        PageTextChanged("TestMod_Tag");
+        SetPageTileIcon("Stats", "/ForzaUI;component/Textures/Anthem/Icons/PauseMenu/RoadTripProgress.png");
+        Log($"close {CloseMenus()}, map {OpenMap()}, travel {FastTravel(new System.Numerics.Vector3(1, 2, 3))}");
         Log($"session {ModPlatform.SessionId}, online {ModPlatform.PlayingOnline}, mods dir {ModPlatform.ModsDir}");
 
         ReplaceString("Main.str", "Ünïcødé", "テキスト ✓");

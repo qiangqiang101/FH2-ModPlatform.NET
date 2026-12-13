@@ -278,6 +278,9 @@ public static unsafe partial class Game
         Camera.ForgetViews(assembly);
         Radio.Forget(assembly);
         GameDb.Forget(assembly);
+        World.ForgetWeather();
+        World.ForgetTraffic();
+        Race.Forget(assembly);
         GameInput.Forget();
         Controller.StopSimulating();
         var keep = new List<Action>();

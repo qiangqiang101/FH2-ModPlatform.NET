@@ -47,6 +47,42 @@ internal static unsafe class Callbacks
         catch (Exception e) { Report(b.Mod, $"message box {NativeString.FromUtf8(key)} choice handler", e); }
     }
 
+    /// <summary>A page text (API 11): what a page shows for {Binding FH2Mod_Text_name}.</summary>
+    [UnmanagedCallersOnly]
+    internal static void PageText(void* user, void* page, byte* output, nuint size)
+    {
+        if (output is null || size == 0) return;
+        output[0] = 0;
+        var b = Get(user);
+        if (b.Value is not Func<nint, string> fn) return;
+        try { NativeString.WriteUtf8(fn((nint)page) ?? "", output, size); }
+        catch (Exception e) { Report(b.Mod, "page text", e); }
+    }
+
+    /// <summary>The HUD layer's status bits changed (on the game's UI thread).</summary>
+    [UnmanagedCallersOnly]
+    internal static void HudStatus(void* user, uint status)
+    {
+        var b = Get(user);
+        if (b.Value is not Action<uint> fn) return;
+        try { fn(status); }
+        catch (Exception e) { Report(b.Mod, "HUD status handler", e); }
+    }
+
+    /// <summary>The HUD canvas's XAML again, in the game's language (platform 2.9.3). The answer stays allocated.</summary>
+    [UnmanagedCallersOnly]
+    internal static byte* HudXamlAgain(void* user)
+    {
+        var b = Get(user);
+        if (b.Value is not Func<string?> fn) return null;
+        try
+        {
+            var xaml = fn();
+            return string.IsNullOrEmpty(xaml) ? null : (byte*)Marshal.StringToCoTaskMemUTF8(xaml);
+        }
+        catch (Exception e) { Report(b.Mod, "HUD canvas XAML", e); return null; }
+    }
+
     [UnmanagedCallersOnly]
     internal static void SliderChanged(void* user, byte* key, float value)
     {

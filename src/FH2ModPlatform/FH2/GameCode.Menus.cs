@@ -25,6 +25,11 @@ internal static partial class Addresses
     public static readonly Code BoxFloat = new("box a float", 0x3F5990, "40 53 48 83 EC 30 48 8B D9 C7 44 24");
     public static readonly Code MakeAvuiString = new("AVUI String", 0x1663220, "48 89 4C 24 08 57 48 83 EC 30");
     public const int OpacityStored = 0x36A61D0, OpacityDefault = 0x36A61C8;
+    // A menu row's data item is its Tag; a TileMenuDataItem's Heading is a SimpleProperty (FH2Mouse): one of two property
+    // objects named "Heading" (their vtable SimpleProperty's, their name at +0x40), the getter at +0x28,
+    // (Ptr* out, property, object), giving an AVUI String (wchar_t* at +0x28, length at +0x30).
+    public const int TagDp = 0x36C31B8, SimplePropertyVtable = 0x2C6F1E8, HeadingName = 0x1F113E0;
+    public static readonly int[] HeadingProperties = [0x34FA400, 0x3685010];
     public const int IsFocusedDp = 0x36A48B8, FocusableDp = 0x36A76F8, DataContextDp = 0x36C7128, SelectedItemDp = 0x36CF118;
     public const int ZPanelTransformDp = 0x36A5460, HelpButtonDp = 0x34E35F0, UriSourceDp = 0x36B1178;
     public const int WidthDp = 0x36C6958, HeightDp = 0x36C5C18;

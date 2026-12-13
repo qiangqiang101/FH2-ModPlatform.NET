@@ -29,6 +29,10 @@ public static unsafe class GameDb
     /// Adds a rewriter for the SQL the game runs on gamedb: it gets each statement and gives back the one to run instead,
     /// or null to leave it as it is. Runs on whichever thread asked (often the game's). Any thread.
     /// </summary>
+    /// <remarks>
+    /// Menu pages (the upgrade shop's lists, say) hand their SQL to a data source of their own, not to this query: see
+    /// <see cref="AddMenuQueryRewriter"/>.
+    /// </remarks>
     public static void AddQueryRewriter(Func<string, string?> rewriter)
     {
         lock (s_lock)
@@ -46,6 +50,86 @@ public static unsafe class GameDb
             s_rewriters.Remove(rewriter);
             s_rewriterCount = s_rewriters.Count;
         }
+    }
+
+    private static readonly List<Func<string, string?>> s_menuRewriters = new();
+    private static volatile int s_menuCount;
+    private static int s_menuState;
+    private static void** s_menuSlot;
+
+    /// <summary>
+    /// Adds a rewriter for the SQL a menu page's list is made from (the upgrade shop's part types, say, as FH2 Underglow and
+    /// FnFNitro filter them): the same as <see cref="AddQueryRewriter"/>, for the pages' own queries. Any thread.
+    /// </summary>
+    public static void AddMenuQueryRewriter(Func<string, string?> rewriter)
+    {
+        lock (s_lock)
+        {
+            s_menuRewriters.Add(rewriter);
+            s_menuCount = s_menuRewriters.Count;
+        }
+        if (Interlocked.Exchange(ref s_menuState, 1) == 0) new Thread(InstallMenuQuery) { IsBackground = true, Name = "FH2 menu query" }.Start();
+    }
+
+    public static void RemoveMenuQueryRewriter(Func<string, string?> rewriter)
+    {
+        lock (s_lock)
+        {
+            s_menuRewriters.Remove(rewriter);
+            s_menuCount = s_menuRewriters.Count;
+        }
+    }
+
+    private static void InstallMenuQuery()
+    {
+        var owner = ModPlatform.GameOwner;
+        var b = ModPlatform.WaitForCode();
+        if (b == 0) return;
+        if (Game.Mismatch(b, [Addresses.MenuQuery]) is { } bad)
+        {
+            Game.Log(owner, $"GameDb menu query rewriting off: the game's code isn't as expected at {bad}");
+            return;
+        }
+        s_menuSlot = (void**)NativeMemory.AllocZeroed((nuint)sizeof(void*));
+        using var u = new Utf8Scope();
+        var h = ModPlatform.Api->HookFunction(owner, u.Str("FH2 menu query (GameDb)"), (void*)(b + Addresses.MenuQuery.Offset),
+            (delegate* unmanaged<nint, byte*, nint, nint>)&OnMenuQuery, s_menuSlot);
+        if (h is null || ModPlatform.Api->EnableHooks(owner, h) == 0) Game.Log(owner, "GameDb menu query rewriting off: couldn't hook it");
+    }
+
+    [UnmanagedCallersOnly]
+    private static nint OnMenuQuery(nint source, byte* sql, nint db)
+    {
+        var original = (delegate* unmanaged<nint, byte*, nint, nint>)*s_menuSlot;
+        if (s_menuCount == 0 || sql is null) return original(source, sql, db);
+        var rewritten = Rewrite(sql, s_menuRewriters, "GameDb menu query rewriter");
+        if (rewritten is null) return original(source, sql, db);
+        int n = Encoding.UTF8.GetByteCount(rewritten);
+        var buf = t_sqlBuffer;
+        if (buf is null || buf.Length < n + 1) t_sqlBuffer = buf = new byte[Math.Max(n + 1, 4096)];
+        Encoding.UTF8.GetBytes(rewritten, buf);
+        buf[n] = 0;
+        fixed (byte* p = buf) return original(source, p, db);
+    }
+
+    // Each rewriter in turn, on what the one before made; null if none changed it.
+    private static string? Rewrite(byte* sql, List<Func<string, string?>> list, string what)
+    {
+        string? rewritten = null;
+        try
+        {
+            var text = NativeString.FromUtf8(sql) ?? "";
+            Func<string, string?>[] rs;
+            lock (s_lock) rs = list.ToArray();
+            foreach (var r in rs)
+                if (r(rewritten ?? text) is { } next) rewritten = next;
+        }
+        catch (Exception e)
+        {
+            Game.Log(ModPlatform.GameOwner, $"{what}: {e.Message}");
+            return null;
+        }
+        return rewritten;
     }
 
     /// <summary>
@@ -181,6 +265,8 @@ public static unsafe class GameDb
         lock (s_lock)
         {
             s_rewriters.RemoveAll(h => h.Method.DeclaringType?.Assembly == a);
+            s_menuRewriters.RemoveAll(h => h.Method.DeclaringType?.Assembly == a);
+            s_menuCount = s_menuRewriters.Count;
             s_answers.RemoveAll(h => h.Method.DeclaringType?.Assembly == a);
             s_rewriterCount = s_rewriters.Count;
             s_answerCount = s_answers.Count;

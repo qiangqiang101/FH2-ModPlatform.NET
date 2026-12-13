@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stddef.h>
 #include "fh2mod.h"
+#include "fh2mod_hud.h"
 
 #define S(T) printf("%s %zu\n", #T, sizeof(T))
 #define F(T, f) printf("  %zu\n", offsetof(T, f))
@@ -177,6 +178,12 @@ int main(void) {
     F(FH2ModApi, set_page_help);
     F(FH2ModApi, set_page_hints);
     F(FH2ModApi, show_page_hint);
+    F(FH2ModApi, add_page_text);
+    F(FH2ModApi, page_text_changed);
+    F(FH2ModApi, close_menus);
+    F(FH2ModApi, set_page_tile_icon);
+    F(FH2ModApi, open_map);
+    F(FH2ModApi, fast_travel);
     S(FH2Toast);
     F(FH2Toast, size);
     F(FH2Toast, key);
@@ -213,5 +220,42 @@ int main(void) {
     F(FH2MessageBox, focus);
     F(FH2MessageBox, on_choose);
     F(FH2MessageBox, user);
+    F(FH2MessageBox, no_back);
+    S(FH2HudLayer);
+    F(FH2HudLayer, size);
+    F(FH2HudLayer, parts);
+    F(FH2HudLayer, lease_ms);
+    F(FH2HudLayer, on_status);
+    F(FH2HudLayer, user);
+    S(FH2HudCanvas);
+    F(FH2HudCanvas, size);
+    F(FH2HudCanvas, xaml);
+    F(FH2HudCanvas, numbers);
+    F(FH2HudCanvas, texts);
+    F(FH2HudCanvas, switches);
+    F(FH2HudCanvas, xaml_again);
+    F(FH2HudCanvas, user);
+    S(FH2HudFeedLine);
+    F(FH2HudFeedLine, size);
+    F(FH2HudFeedLine, name);
+    F(FH2HudFeedLine, text);
+    F(FH2HudFeedLine, style);
+    F(FH2HudFeedLine, ms);
+    S(FH2HudInterface);
+    F(FH2HudInterface, size);
+    F(FH2HudInterface, version);
+    F(FH2HudInterface, add_hud_layer);
+    F(FH2HudInterface, set_hud_state);
+    F(FH2HudInterface, set_hud_value);
+    F(FH2HudInterface, show_hud_layer);
+    F(FH2HudInterface, pulse_hud);
+    F(FH2HudInterface, hud_status);
+    F(FH2HudInterface, hold_game_hud);
+    F(FH2HudInterface, play_ui_sound);
+    F(FH2HudInterface, post_hud_feed);
+    F(FH2HudInterface, add_hud_canvas);
+    F(FH2HudInterface, set_hud_canvas_numbers);
+    F(FH2HudInterface, set_hud_canvas_text);
+    F(FH2HudInterface, set_hud_canvas_switches);
     return 0;
 }

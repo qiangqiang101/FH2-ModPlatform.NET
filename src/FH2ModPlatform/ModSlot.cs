@@ -23,6 +23,10 @@ internal sealed unsafe class ModSlot
 
     public bool IsReload => Generation > 1;
 
+    /// <summary>The HUD layer's parts and canvas XAML a copy before this one gave the platform, which keeps them for the session.</summary>
+    public uint HudParts;
+    public string? HudCanvasXaml;
+
     /// <summary>
     /// The user pointer for the callback <paramref name="id"/> ("setting:Fast"), now pointing at
     /// <paramref name="value"/>. <paramref name="rebound"/>: a copy before this one added it, so the

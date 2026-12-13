@@ -54,6 +54,37 @@ public static unsafe class ANNA
         public delegate* unmanaged<uint, int> UsesKey;
         public delegate* unmanaged<Entry*, int> AddEntry;    // version 2
         public delegate* unmanaged<int, void> HoldInput;     // version 5
+        public delegate* unmanaged<ushort> CinematicButton;   // version 6
+        public delegate* unmanaged<byte*, int, void> SetBlocked;   // version 7
+        public delegate* unmanaged<int> IsBlocked;            // version 7
+    }
+
+    // The interface is ANNA's own size: a member is there if the size reaches past it.
+    private static bool Has(int offset) => s_api is not null && s_api->Size >= offset + sizeof(nint);
+
+    /// <summary>
+    /// Blocks ANNA (true) or allows it again (false) on behalf of <paramref name="who"/> (your mod's name, up to 31
+    /// characters), for a mode of yours where ANNA would be in the way (an editor, a route being made). It stays blocked
+    /// while any mod blocks it; its menu closes and won't open, and its voice commands are ignored. False if FH2 ANNA isn't
+    /// installed or is older than 1.7 (its interface version 7). Any thread.
+    /// </summary>
+    public static bool SetBlocked(string who, bool blocked)
+    {
+        Resolve(wait: false);
+        if (!Has(48)) return false;
+        using var u = new FH2ModPlatform.Interop.Utf8Scope();
+        s_api->SetBlocked(u.Str(who), blocked ? 1 : 0);
+        return true;
+    }
+
+    /// <summary>True while any mod blocks ANNA. Any thread.</summary>
+    public static bool IsBlocked
+    {
+        get
+        {
+            Resolve(wait: false);
+            return Has(56) && s_api->IsBlocked() != 0;
+        }
     }
 
     private const string InterfaceName = "FH2ANNA";

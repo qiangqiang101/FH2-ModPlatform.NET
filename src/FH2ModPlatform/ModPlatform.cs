@@ -60,6 +60,45 @@ public static unsafe class ModPlatform
     /// <summary>The running platform's version, like "2.8.0".</summary>
     public static string PlatformVersion => NativeString.FromUtf8(Api->PlatformVersion) ?? "";
 
+    // ---- The game's own files ---------------------------------------------------------------------
+
+    /// <summary>
+    /// A file of the game's, as it shipped: <paramref name="mediaPath"/> is under its media folder, and a part ending in
+    /// .zip is read into ("Physics/SurfaceTypes.xml", "_library/Shaders.zip/carpaint.durango.vso",
+    /// "Stripped/StringTables/EN.zip/Data_Car.str"). Null if it isn't there. Any thread.
+    /// </summary>
+    /// <remarks>
+    /// The game's files, not what mods replace them with (SetFile): to change one, read it here and hand your copy to
+    /// SetFile.
+    /// </remarks>
+    public static byte[]? ReadGameFile(string mediaPath)
+    {
+        var parts = mediaPath.Replace('\\', '/').Trim('/').Split('/');
+        var path = Path.Combine(GameDir, "media");
+        for (int i = 0; i < parts.Length; i++)
+        {
+            path = Path.Combine(path, parts[i]);
+            if (!parts[i].EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || i == parts.Length - 1) continue;
+            // Into the zip: the rest of the path is an entry in it (matched without regard to case, as the game does).
+            var entryName = string.Join('/', parts, i + 1, parts.Length - i - 1);
+            try
+            {
+                using var zip = System.IO.Compression.ZipFile.OpenRead(path);
+                var entry = zip.Entries.FirstOrDefault(e => e.FullName.Replace('\\', '/').Equals(entryName, StringComparison.OrdinalIgnoreCase));
+                if (entry is null) return null;
+                using var s = entry.Open();
+                using var ms = new MemoryStream();
+                s.CopyTo(ms);
+                return ms.ToArray();
+            }
+            catch (IOException) { return null; }
+            catch (InvalidDataException) { return null; }
+        }
+        try { return File.Exists(path) ? File.ReadAllBytes(path) : null; }
+        catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return null; }
+    }
+
     // ---- The player's language (API 10, platform 2.9.0) ----------------------------------------
 
     private static bool HasLanguage => IsAttached && Supports(ApiLevel.UiTemplates);
