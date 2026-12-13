@@ -38,7 +38,7 @@ public enum NativeThread : byte
 public sealed record NativeInfo(uint Hash, string Name, int Offset, string Bytes, NativeType Returns, NativeType[] Params, NativeThread Thread);
 
 /// <summary>
-/// Calling the game's own functions, the way ScriptHookVDotNet's <c>Function.Call</c> calls GTA V's natives: by hash, from
+/// Calling the game's own functions ("natives"): by hash, from
 /// the SDK's table of the game functions it knows (each one's arguments known from code that uses it), or by address.
 /// </summary>
 /// <remarks>
@@ -48,7 +48,7 @@ public sealed record NativeInfo(uint Hash, string Name, int Offset, string Bytes
 /// thread for natives of the game's thread, and that the code is the game build's. By address, nothing.
 /// </para>
 /// <para>
-/// The table, with every native's arguments and notes, is on the wiki's Natives pages, as GTA's is on nativedb. The
+/// The table, with every native's arguments and notes, is on the wiki's Natives pages. The
 /// <c>Natives</c> class has each one's hash (<c>Natives.Garage.IsFull</c>).
 /// </para>
 /// </remarks>
@@ -56,7 +56,7 @@ public static unsafe partial class GameCode
 {
     // ---- Hashes -------------------------------------------------------------------------------
 
-    /// <summary>A native's hash from its name ("GARAGE::IS_FULL"): Jenkins one-at-a-time of the name in lower case, as GTA's.</summary>
+    /// <summary>A native's hash from its name ("GARAGE::IS_FULL"): Jenkins one-at-a-time of the name in lower case.</summary>
     public static uint Hash(string name)
     {
         uint h = 0;

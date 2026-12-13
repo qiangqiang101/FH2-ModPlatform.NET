@@ -150,7 +150,7 @@ def write_wiki(wiki, natives, pdb):
 
     # the index
     idx = ['# Natives', '',
-           "The game's own functions, callable from your mod the way ScriptHookVDotNet's `Function.Call` calls GTA V's natives. "
+           "The game's own functions, callable from your mod by hash (`GameCode.Call`). "
            "Each native here has its arguments known from code of the SDK's that uses it.", '',
            '*New in 0.13.0.* This page and the namespace pages are made from the SDK\'s native table, `natives/natives.json`.', '',
            '## Calling one', '',
@@ -176,7 +176,7 @@ def write_wiki(wiki, natives, pdb):
            '| Namespace | Natives |', '|---|---|']
     for ns in sorted(by_ns):
         idx.append(f'| [{ns}](Natives-{pascal(ns)}) | {", ".join(n["name"] for n in by_ns[ns])} |')
-    idx += ['', '## Hashes', '', 'A native\'s hash is the Jenkins one-at-a-time hash of its name in lower case, as GTA\'s: '
+    idx += ['', '## Hashes', '', 'A native\'s hash is the Jenkins one-at-a-time hash of its name in lower case: '
             '`GameCode.Hash("GARAGE::IS_FULL")`. Each is on its namespace\'s page.', '',
             '## Adding one', '', 'Work out its arguments (the [Game functions](Game-functions) pages and the FH2 Modding Guide help), '
             'add it to `natives/natives.json` and run `python tools/natives/natives.py`: it makes `Natives`, the table and these pages.']

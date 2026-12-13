@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.1 (preview)
+
+### Fixed
+- **`VEHICLE::BODY_WORLD_MATRIX`'s description:** it writes the car body's world position as 4 doubles (`double* out4`: x, y up, z, 0), not a 16-float matrix. Its name and hash are unchanged.
+- **Wording** in the README, the changelog and the natives' docs.
+
+Mods built with 0.13.0 and 0.13.1 run on either.
+
 ## 0.13.0 (preview)
 
 ### New
@@ -25,10 +33,10 @@
   - **20 more natives** (72 in all): WEATHER, TRAFFIC, RACE, damage, the radio's station, and AI drivers'.
   - **`GameDb.AddMenuQueryRewriter`**, **`ModPlatform.ReadGameFile`** (into the game's zips too), **`ANNA.SetBlocked`** (FH2 ANNA 1.7), **`UiElement.Heading`**.
   - The wiki has two new pages, Race and GameObjects.
-- **Natives: calling the game's own functions**, as ScriptHookVDotNet's `Function.Call` calls GTA V's:
+- **Natives: calling the game's own functions:**
   - `GameCode.Call(hash, args)` and `Call<T>`: by hash, from the SDK's table of 52 game functions it knows (each one's arguments known from code that uses it), with `Natives.Garage.IsFull` and the like for the hashes. It checks the number and kinds of the arguments, the thread, and that the code is the game build's.
   - `GameCode.CallAddress` (any of the game's functions, nothing checked but that it's game code) and `CallFunction` (any function pointer).
-  - The wiki's Natives pages list every native, like nativedb, and its Game functions pages the game's 11,793 named functions from the [FH2 Modding Guide](https://github.com/Trinculo54/FH2-Modding-Guide)'s symbols.
+  - The wiki's Natives pages list every native with its arguments, and its Game functions pages the game's 11,793 named functions from the [FH2 Modding Guide](https://github.com/Trinculo54/FH2-Modding-Guide)'s symbols.
   - The table is `natives/natives.json`; `tools/natives/natives.py` makes the C# and the wiki pages from it.
 
 ### Changed

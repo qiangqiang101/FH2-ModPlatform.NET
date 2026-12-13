@@ -1297,14 +1297,14 @@
           "body"
         ],
         [
-          "float*",
-          "out16"
+          "double*",
+          "out4"
         ]
       ],
       "thread": "game",
       "tested": false,
-      "used_by": "Vehicle.Transform",
-      "desc": "The car body's world matrix into out16 (16 floats, 16-byte aligned). body = car+0x4C08. Returns out16."
+      "used_by": "",
+      "desc": "The car body's world position into out4 (4 doubles: x, y up, z, then 0; 32 bytes, 16-byte aligned). body = car+0x4C08. Returns out4. Despite the name (kept from 0.13.0), not a matrix: it's the body's vtable slot 0x278."
     },
     {
       "ns": "RADIO",

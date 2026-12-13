@@ -181,7 +181,7 @@ public static class Natives
         public const uint ClearDamageTotals = 0xB0031C17;
         /// <summary>VEHICLE::PRESENTATION_APPLY_DAMAGE(CarPresentation* presentation, ulong key, float* where, float a, float strength, float c, int flags) → void. Visible damage at `where` (a 16-byte aligned float4 in the car's own space). presentation = car+0x4D38, key = the 8 bytes at car+0x344; a 0, strength about 14.4 for a real crash, c = strength / 2, flags 8.</summary>
         public const uint PresentationApplyDamage = 0xB212E651;
-        /// <summary>VEHICLE::BODY_WORLD_MATRIX(CarBody* body, float* out16) → ptr. The car body's world matrix into out16 (16 floats, 16-byte aligned). body = car+0x4C08. Returns out16.</summary>
+        /// <summary>VEHICLE::BODY_WORLD_MATRIX(CarBody* body, double* out4) → ptr. The car body's world position into out4 (4 doubles: x, y up, z, then 0; 32 bytes, 16-byte aligned). body = car+0x4C08. Returns out4. Despite the name (kept from 0.13.0), not a matrix: it's the body's vtable slot 0x278.</summary>
         public const uint BodyWorldMatrix = 0x2FCD7554;
     }
     public static class Weather

@@ -8,8 +8,8 @@ using FH2ModPlatform.Native;
 namespace FH2;
 
 /// <summary>
-/// The game itself, for scripts: its thread, its frame and readiness. Like ScriptHookVDotNet's
-/// Script.Tick, <see cref="Tick"/> runs your code on the game's thread once a frame; the other
+/// The game itself, for scripts: its thread, its frame and readiness.
+/// <see cref="Tick"/> runs your code on the game's thread once a frame; the other
 /// FH2 classes (Player, Garage, Profile...) are meant to be used from there, or from
 /// <see cref="Run"/>.
 /// </summary>
