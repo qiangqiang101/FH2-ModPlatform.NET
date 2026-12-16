@@ -42,7 +42,7 @@ public static unsafe partial class HostEntry
         public int Loads;
 
         /// <summary>Where it is, as the player sees it.</summary>
-        public string Where => Script is null ? $"fh2-mods-dotnet\\{Name}" : $"fh2-mods-dotnet\\scripts\\{Path.GetFileName(Script)}";
+        public string Where => Script is null ? $"{DotNetFolder}\\{Name}" : $"{DotNetFolder}\\scripts\\{Path.GetFileName(Script)}";
     }
 
     private const string ScriptsFolder = "scripts";
@@ -50,6 +50,8 @@ public static unsafe partial class HostEntry
     private static FH2ModApi* s_api;
     private static FH2Mod* s_host;
     private static string s_modsDir = "";
+    // The hosted mods' folder's name, for messages: fh2-mods-dotnet, or fh2ff-mods-dotnet in Fast & Furious.
+    internal static string DotNetFolder => s_modsDir.Length > 0 ? Path.GetFileName(s_modsDir.TrimEnd('\\', '/')) : "fh2-mods-dotnet";
     private static readonly object s_lock = new();
     private static readonly SortedDictionary<string, Entry> s_mods = new(StringComparer.OrdinalIgnoreCase);
     private static FileSystemWatcher? s_watcher;
@@ -334,7 +336,7 @@ public static unsafe partial class HostEntry
         s_mods.TryGetValue(name, out var e);
         if (present is null)
         {
-            if (e?.Mod is null) return $"error: no hosted mod {name} (fh2-mods-dotnet\\{name}\\{name}.dll, or fh2-mods-dotnet\\scripts\\{name}.cs or .vb)";
+            if (e?.Mod is null) return $"error: no hosted mod {name} ({DotNetFolder}\\{name}\\{name}.dll, or {DotNetFolder}\\scripts\\{name}.cs or .vb)";
             // Its folder went away (or was disabled): retire it, nothing replaces it.
             e.Mod.Retire();
             e.Mod.Slot.Silence();

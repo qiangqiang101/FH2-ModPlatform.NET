@@ -40,6 +40,14 @@ namespace fs = std::filesystem;
 
 namespace {
 
+// Which game the platform runs for (API 13): Forza Horizon 2, or Forza Horizon 2 Presents Fast & Furious, whose
+// mods have folders of their own: fh2ff-mods (this DLL, dotnet\) and fh2ff-mods-dotnet (the hosted mods).
+bool g_ff = false;
+const wchar_t* mods_folder() { return g_ff ? L"fh2ff-mods" : L"fh2-mods"; }
+const wchar_t* dotnet_folder() { return g_ff ? L"fh2ff-mods-dotnet" : L"fh2-mods-dotnet"; }
+std::string mods_name() { return g_ff ? "fh2ff-mods" : "fh2-mods"; }
+std::string dotnet_name() { return g_ff ? "fh2ff-mods-dotnet" : "fh2-mods-dotnet"; }
+
 // ---- hostfxr, from the .NET runtime's hostfxr.h and coreclr_delegates.h ----
 // (Declared here rather than included: they're a few lines, stable since
 // .NET 5, and the .NET SDK doesn't ship the headers with llvm-mingw in mind.)
@@ -209,7 +217,7 @@ bool is_managed_assembly(const fs::path& file) {
 // A hosted mod's build copied straight into fh2-mods: the platform can't start it (it has no
 // fh2mod_init) and lists it as a mod from before the platform. Say where it goes.
 void check_misplaced_mods() {
-    const fs::path mods = fs::path(g_api->azimuth_dir) / L"fh2-mods";
+    const fs::path mods = fs::path(g_api->azimuth_dir) / mods_folder();
     std::error_code ec;
     std::string names;
     for (const auto& e : fs::directory_iterator(mods, ec)) {
@@ -219,8 +227,8 @@ void check_misplaced_mods() {
         if (ext != L".dll" || !is_managed_assembly(e.path())) continue;
         const auto stem = e.path().stem().wstring();
         log("WRONG FOLDER: " + narrow(e.path().filename().wstring()) +
-            " is a hosted .NET mod, which can't run from fh2-mods itself. Move it (with its .deps.json and "
-            "other files) to fh2-mods-dotnet\\" + narrow(stem) + "\\, or build it as a native DLL with "
+            " is a hosted .NET mod, which can't run from " + mods_name() + " itself. Move it (with its .deps.json and "
+            "other files) to " + dotnet_name() + "\\" + narrow(stem) + "\\, or build it as a native DLL with "
             "dotnet publish -p:FH2ModHosting=Aot");
         names += (names.empty() ? "" : ", ") + narrow(e.path().filename().wstring());
     }
@@ -240,22 +248,22 @@ fs::path this_dll() {
 }
 
 int start() {
-    const fs::path dir     = fs::path(g_api->azimuth_dir) / L"fh2-mods" / L"dotnet";
-    const fs::path mods    = fs::path(g_api->azimuth_dir) / L"fh2-mods-dotnet";
+    const fs::path dir     = fs::path(g_api->azimuth_dir) / mods_folder() / L"dotnet";
+    const fs::path mods    = fs::path(g_api->azimuth_dir) / dotnet_folder();
     // Where hosted mods were before: they don't load from there any more.
     if (any_mods(dir / L"mods"))
-        log("fh2-mods\\dotnet\\mods has .NET mods, which no longer load from there: move each mod's folder "
-            "to fh2-mods-dotnet (next to fh2-mods)");
+        log(mods_name() + "\\dotnet\\mods has .NET mods, which no longer load from there: move each mod's folder "
+            "to " + dotnet_name() + " (next to " + mods_name() + ")");
     const fs::path sdk     = dir / L"FH2ModPlatform.dll";
     const fs::path config  = dir / L"FH2ModPlatform.runtimeconfig.json";
     std::error_code ec;
 
     if (!any_mods(mods)) {
-        log("no .NET mods in fh2-mods-dotnet; the .NET runtime isn't started");
+        log("no .NET mods in " + dotnet_name() + "; the .NET runtime isn't started");
         return 0;
     }
     if (!fs::is_regular_file(sdk, ec) || !fs::is_regular_file(config, ec)) {
-        log("FAILED: fh2-mods\\dotnet\\FH2ModPlatform.dll or its runtimeconfig.json is missing; reinstall a .NET mod");
+        log("FAILED: " + mods_name() + "\\dotnet\\FH2ModPlatform.dll or its runtimeconfig.json is missing; reinstall a .NET mod");
         g_api->set_notice(g_mod, ".NET MODS: REINSTALL ONE OF THEM");
         return 1;
     }
@@ -357,7 +365,7 @@ struct Prefs {
     uint32_t console_vk = 0xC0 /* VK_OEM_3 */, console_modifiers = 0, console_pad = 0;
 } g_prefs;
 
-std::wstring ini_path() { return (fs::path(g_api->azimuth_dir) / L"fh2-mods" / L"dotnet" / L"FH2DotNet.ini").wstring(); }
+std::wstring ini_path() { return (fs::path(g_api->azimuth_dir) / mods_folder() / L"dotnet" / L"FH2DotNet.ini").wstring(); }
 
 void load_prefs() {
     const auto p     = ini_path();
@@ -400,11 +408,11 @@ HANDLE g_console = nullptr;
 void open_console() {
     std::scoped_lock lk{g_console_mu};
     if (g_console) return;
-    const fs::path dir = fs::path(g_api->azimuth_dir) / L"fh2-mods";
+    const fs::path dir = fs::path(g_api->azimuth_dir) / mods_folder();
     const fs::path exe = dir / L"dotnet" / L"FH2Console.exe";
     std::error_code ec;
     if (!fs::is_regular_file(exe, ec)) {
-        log("can't open the console: fh2-mods\\dotnet\\FH2Console.exe is missing");
+        log("can't open the console: " + mods_name() + "\\dotnet\\FH2Console.exe is missing");
         return;
     }
     std::wstring cmd = L"\"" + exe.wstring() + L"\" --pid " + std::to_wstring(GetCurrentProcessId()) + L" --log \"" +
@@ -491,9 +499,9 @@ void run_command(const char* name, const char* args, char* reply, size_t reply_s
         f(name, args ? args : "", reply, reply_size);
         return;
     }
-    std::snprintf(reply, reply_size, "%s",
-                  "error: no hosted .NET mods are running (the runtime only starts when fh2-mods-dotnet has "
-                  "a mod at startup)");
+    std::snprintf(reply, reply_size,
+                  "error: no hosted .NET mods are running (the runtime only starts when %s has a mod at startup)",
+                  dotnet_name().c_str());
 }
 
 void __cdecl on_command(void* user, const char*, const char* args, char* reply, size_t reply_size) {
@@ -526,8 +534,9 @@ void add_controls() {
 
         s.key         = "AutoReload";
         s.label       = "Reload .NET mods when rebuilt";
-        s.description = "For mod makers: when a hosted mod's DLL in fh2-mods-dotnet changes, start the new "
-                        "build straight away, without restarting the game.";
+        static const std::string reload = "For mod makers: when a hosted mod's DLL in " + dotnet_name() +
+                                          " changes, start the new build straight away, without restarting the game.";
+        s.description = reload.c_str();
         s.value       = g_prefs.auto_reload;
         s.on_change   = on_auto_reload;
         g_api->add_setting(g_mod, &s);
@@ -569,6 +578,9 @@ void add_controls() {
 FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
     if (!api || api->api_version < 1) return 1;
     g_api = api;
+#ifdef FH2MOD_GAME_FF
+    g_ff = api->api_version >= 13 && api->game() == FH2MOD_GAME_FF;
+#endif
 
     FH2ModInfo info{};
     info.size             = api->api_version >= 6 ? sizeof info : offsetof(FH2ModInfo, description);
@@ -577,8 +589,9 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
     info.github_repo      = "qiangqiang101/FH2-ModPlatform.NET";
     info.platform_version = FH2MOD_PLATFORM_VERSION;
     info.check_updates    = 1;
-    info.description      = "Runs the mods written in C# and VB.NET (hosted .NET mods) from fh2-mods-dotnet. "
-                            "They're listed under Hosted .NET mods below.";
+    static const std::string description = "Runs the mods written in C# and VB.NET (hosted .NET mods) from " +
+                                           dotnet_name() + ". They're listed under Hosted .NET mods below.";
+    info.description      = description.c_str();
     g_mod                 = api->register_mod(&info);
     if (!g_mod) return 1;
 

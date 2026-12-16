@@ -73,7 +73,10 @@ public static unsafe partial class Camera
     private static CameraKind KindOf(nint camera)
     {
         if (camera == 0 || s_base == 0 || !GameCode.TryRead<nint>(camera, out var vt)) return CameraKind.Unknown;
-        return s_kinds.TryGetValue((int)(vt - s_base), out var k) ? k : CameraKind.Unknown;
+        var at = (int)(vt - s_base);
+        foreach (var (fh2, kind) in s_kinds)   // FH2's vtables: the running game's (Port.Rva) compared
+            if (Port.Rva(fh2) == at) return kind;
+        return CameraKind.Unknown;
     }
 
     // ---- The director -------------------------------------------------------------------------
@@ -93,7 +96,7 @@ public static unsafe partial class Camera
     {
         if (!GameCode.TryRead<nint>(obj, out var vt) || !GameCode.TryRead<nint>(vt + slot, out var fn)) return 0;
         var b = Game.Base;
-        return fn > b + 0x1000 && fn < b + 0x1DCC000 ? fn : 0;
+        return fn > b + 0x1000 && fn < b + Port.CodeEnd ? fn : 0;
     }
 
     private static nint Director()

@@ -303,6 +303,12 @@ public unsafe struct FH2ModApi
     public delegate* unmanaged<FH2Mod*, byte*, byte*, int> SetPageTileIcon;
     public delegate* unmanaged<FH2Mod*, int> OpenMap;
     public delegate* unmanaged<FH2Mod*, float*, int> FastTravel;
+
+    // API 13 (platform 2.10.0): which game runs (Forza Horizon 2 or Fast & Furious), its offsets, the game's own files.
+    public delegate* unmanaged<uint> Game;
+    public delegate* unmanaged<nuint, nuint> GameOffset;
+    public delegate* unmanaged<FH2Mod*, byte*, byte*, void*, nuint, nuint> ReadGameFile;
+    public delegate* unmanaged<FH2Mod*, delegate* unmanaged<void*, void*, void>, void*, int> AtCodeReady;
 }
 
 // ---- fh2mod_hud.h: the HUD layer (an interface, "FH2Platform.HudLayer") ----

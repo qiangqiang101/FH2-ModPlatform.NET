@@ -52,6 +52,7 @@ public static unsafe partial class World
             if (s_travelPrepared) return true;
             var owner = ModPlatform.GameOwner;
             if (owner is null || !ModPlatform.IsAttached) return false;
+            if (ModPlatform.IsFastAndFurious) return false;   // Forza Horizon 2's maps and flows (the FH2 classes are off there)
             bool ok = true;
             foreach (var (map, state) in new[] { (GameMap.StormIsland, "track_swap.root_island"), (GameMap.Mainland, "track_swap.root_mainland"),
                                                  (CarReload, "car_reload.root") })

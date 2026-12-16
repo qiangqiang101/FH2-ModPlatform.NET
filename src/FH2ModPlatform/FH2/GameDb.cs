@@ -168,7 +168,7 @@ public static unsafe class GameDb
         {
             if (GameCode.TryRead<nint>(b + Addresses.DatabaseGlobal, out var db) && db != 0 &&
                 GameCode.TryRead<nint>(db, out var vt) && GameCode.TryRead<nint>(vt + Addresses.DatabaseQuerySlot * 8, out var fn) &&
-                fn > b + 0x1000 && fn < b + 0x1DCC000)
+                fn > b + 0x1000 && fn < b + Port.CodeEnd)
                 target = fn;
             else Thread.Sleep(500);
         }

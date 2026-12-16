@@ -153,8 +153,47 @@ public static unsafe class ModPlatform
     /// <summary>The folder with azimuth.exe, no trailing slash.</summary>
     public static string AzimuthDir => NativeString.FromUtf16(Api->AzimuthDir) ?? "";
 
-    /// <summary>The fh2-mods folder.</summary>
-    public static string ModsDir => Path.Combine(AzimuthDir, "fh2-mods");
+    /// <summary>The game's mods folder: fh2-mods, or fh2ff-mods in Fast &amp; Furious.</summary>
+    public static string ModsDir => Path.Combine(AzimuthDir, IsFastAndFurious ? "fh2ff-mods" : "fh2-mods");
+
+    /// <summary>The hosted .NET mods' folder: fh2-mods-dotnet, or fh2ff-mods-dotnet in Fast &amp; Furious.</summary>
+    public static string DotNetModsDir => Path.Combine(AzimuthDir, IsFastAndFurious ? "fh2ff-mods-dotnet" : "fh2-mods-dotnet");
+
+    private static int s_game;   // 0 not read yet, else a GameKind
+
+    /// <summary>
+    /// The game the platform runs for: Forza Horizon 2, or Forza Horizon 2 Presents Fast &amp; Furious (API 13; before it,
+    /// always Forza Horizon 2). Reading it here doesn't mark your mod: read <see cref="Mod.RunningGame"/> for that.
+    /// </summary>
+    public static GameKind Game
+    {
+        get
+        {
+            if (s_game == 0) s_game = (int)(Supports(ApiLevel.FastAndFurious) ? (GameKind)Api->Game() : GameKind.ForzaHorizon2);
+            return (GameKind)s_game;
+        }
+    }
+
+    /// <summary>True when the game is Forza Horizon 2 Presents Fast &amp; Furious.</summary>
+    public static bool IsFastAndFurious => Game == GameKind.FastAndFurious;
+
+    /// <summary>
+    /// The running game's offset for one of Forza Horizon 2's (FH2's own in FH2): Fast &amp; Furious's counterpart, or
+    /// 0 when the platform doesn't know it (it knows the offsets it uses and fh2game.h's). API 13; before it, the
+    /// offset itself.
+    /// </summary>
+    public static nint GameOffset(nint fh2Offset) =>
+        Supports(ApiLevel.FastAndFurious) ? (nint)Api->GameOffset((nuint)fh2Offset) : fh2Offset;
+
+    /// <summary>The game's image size: the 24 Nov 2015 FH2 exe's, or Fast &amp; Furious's 27 Jul 2015 exe's.</summary>
+    internal static uint GameImageSize => IsFastAndFurious ? 0x3A89000u : 0x3A18000u;
+
+    /// <summary>True if <paramref name="at"/> is in the game's image.</summary>
+    internal static bool InGame(nint at)
+    {
+        nint b = GameBase;
+        return b != 0 && at >= b && at < b + (nint)GameImageSize;
+    }
 
     /// <summary>The game's Mount folder (game:\), or "" if not found.</summary>
     public static string GameDir => NativeString.FromUtf16(Api->GameDir) ?? "";

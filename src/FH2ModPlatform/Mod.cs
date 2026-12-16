@@ -328,6 +328,58 @@ public abstract unsafe partial class Mod
         return p;
     }
 
+    // ---- Which game (API 13) -------------------------------------------------
+
+    private bool _askedGame;
+    private bool _toldMadeForFh2;
+
+    /// <summary>
+    /// The game the platform runs for (API 13): Forza Horizon 2, or Forza Horizon 2 Presents Fast &amp; Furious, whose
+    /// mods go in fh2ff-mods (fh2ff-mods-dotnet for hosted ones). Reading it tells the SDK your mod knows: in Fast &amp;
+    /// Furious, a mod that never did was made for FH2 (its addresses are FH2's, where Fast &amp; Furious has other code),
+    /// so its hooks and byte patches in the game are refused, as the platform does for a DLL. Its other features work.
+    /// </summary>
+    public GameKind RunningGame
+    {
+        get
+        {
+            _askedGame = true;
+            return ModPlatform.Game;
+        }
+    }
+
+    // In Fast & Furious, a game address from a mod that never read RunningGame: refused (and said, the first time).
+    private bool MadeForFh2(string make, string? what, nint at)
+    {
+        if (_askedGame || !ModPlatform.IsAttached || !ModPlatform.IsFastAndFurious || !ModPlatform.InGame(at)) return false;
+        if (!_toldMadeForFh2)
+        {
+            _toldMadeForFh2 = true;
+            Log("made for Forza Horizon 2: it never read RunningGame (Mod.RunningGame, API 13), so its addresses are Forza Horizon 2's, "
+                + "where Fast & Furious has other code. What it changes in the game stays off; its other features work");
+        }
+        Log($"can't {make} {what ?? "(unnamed)"}: made for Forza Horizon 2");
+        return true;
+    }
+
+    /// <summary>
+    /// A file from one of the game's own media zips, as the game ships it (not as mods changed it), or null:
+    /// <c>ReadGameFile("UI.zip", "Controls/HUDRadioControl.xaml")</c>. For editing a game file with
+    /// <see cref="SetFile(string, byte[])"/>, from the running game's copy (Fast &amp; Furious's in Fast &amp; Furious). API 13; any thread.
+    /// </summary>
+    public byte[]? ReadGameFile(string zip, string name)
+    {
+        if (!Has(ApiLevel.FastAndFurious)) return null;
+        using var u = new Utf8Scope();
+        byte* z = u.Str(zip), n = u.Str(name);
+        nuint size = Api->ReadGameFile(H, z, n, null, 0);
+        if (size == 0) return null;
+        var data = new byte[(int)size];
+        fixed (byte* p = data)
+            if (Api->ReadGameFile(H, z, n, p, size) != size) return null;
+        return data;
+    }
+
     // ---- Hooks (API 3, 7) -------------------------------------------------
 
     /// <summary>
@@ -338,6 +390,7 @@ public abstract unsafe partial class Mod
     public Hook? HookFunction(string? name, nint target, nint detour)
     {
         ModPlatform.Require(ApiLevel.Hooks, nameof(HookFunction));
+        if (MadeForFh2("hook", name, target)) return null;
         var slot = Hook.NewSlot();
         using var u = new Utf8Scope();
         var h = Api->HookFunction(H, u.Str(name), (void*)target, (void*)detour, slot);
@@ -348,6 +401,7 @@ public abstract unsafe partial class Mod
     public Hook? HookCall(string? name, nint callSite, nint detour)
     {
         ModPlatform.Require(ApiLevel.Hooks, nameof(HookCall));
+        if (MadeForFh2("hook", name, callSite)) return null;
         var slot = Hook.NewSlot();
         using var u = new Utf8Scope();
         var h = Api->HookCall(H, u.Str(name), (void*)callSite, (void*)detour, slot);
@@ -358,6 +412,7 @@ public abstract unsafe partial class Mod
     public Hook? HookPointer(string? name, nint pointerSlot, nint detour)
     {
         ModPlatform.Require(ApiLevel.Hooks, nameof(HookPointer));
+        if (MadeForFh2("hook", name, pointerSlot)) return null;
         var slot = Hook.NewSlot();
         using var u = new Utf8Scope();
         var h = Api->HookPointer(H, u.Str(name), (void**)pointerSlot, (void*)detour, slot);
@@ -374,6 +429,7 @@ public abstract unsafe partial class Mod
         ModPlatform.Require(ApiLevel.PreciseHooks, nameof(PatchBytes));
         if (!expect.IsEmpty && expect.Length != bytes.Length)
             throw new ArgumentException("expect must be as long as bytes", nameof(expect));
+        if (MadeForFh2("patch", name, at)) return null;
         using var u = new Utf8Scope();
         fixed (byte* b = bytes)
         fixed (byte* e = expect)
@@ -391,6 +447,7 @@ public abstract unsafe partial class Mod
     public Hook? HookInstruction(string? name, nint at, InstructionHandler handler)
     {
         ModPlatform.Require(ApiLevel.PreciseHooks, nameof(HookInstruction));
+        if (MadeForFh2("hook", name, at)) return null;
         var user = Root(handler);
         using var u = new Utf8Scope();
         var h = Api->HookInstruction(H, u.Str(name), (void*)at, &Callbacks.Instruction, user);
@@ -401,6 +458,7 @@ public abstract unsafe partial class Mod
     public Hook? HookInstruction(string? name, nint at, delegate* unmanaged<FH2Context*, void*, void> fn, void* user = null)
     {
         ModPlatform.Require(ApiLevel.PreciseHooks, nameof(HookInstruction));
+        if (MadeForFh2("hook", name, at)) return null;
         using var u = new Utf8Scope();
         var h = Api->HookInstruction(H, u.Str(name), (void*)at, fn, user);
         return Made(h, name, null);

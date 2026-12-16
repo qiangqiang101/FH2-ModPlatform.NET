@@ -10,14 +10,14 @@ internal static partial class Addresses
     // (+0x220, a weak_ptr whose control block is at +0x228) the SatNav system (+0x150), an array of shared_ptr<SatNav>
     // by type (16 bytes each). A SatNav's route (+0x118) is valid when its +8 byte is set; its nodes are a vector of
     // pointers at +0x40/+0x48, the last the destination, its position (road-snapped, with a real height) at +0x14.
-    public const int SatNavUpdateSlot = 0x2CDD010;
+    public static int SatNavUpdateSlot => Port.Rva(0x2CDD010);
     public static readonly Code SatNavUpdate = new("HUDSatNavComponent update", 0x783A40, "48 8B C4 57 48 81 EC D0 00 00 00 48 C7 44 24 40");
     public const int SatNavType = 0x1E0, SatNavPin = 0x2C0, SatNavModule = 0x220, SatNavModuleCtrl = 0x228, SatNavSystem = 0x150;
     public const int SatNavRoute = 0x118, SatNavRouteValid = 0x8, SatNavNodes = 0x40, SatNavNodePosition = 0x14;
 
     // ---- Placing the car (fast travel) ------------------------------------------------------------------
     // shared_ptr<FastTravelModule> GetFastTravel(eventBus, shared_ptr* out), the event bus at [game+0x34C0F40].
-    public const int EventBusGlobal = 0x34C0F40;
+    public static int EventBusGlobal => Port.Rva(0x34C0F40);
     public static readonly Code GetFastTravelModule = new("get FastTravelModule", 0x8CA820, "40 53 48 83 EC 30 48 8B 49 08 48 8B DA C7 44 24");
     // void FastTravelModule::DebugFastTravel(module, const __m128* position): the nearest road node to the position,
     // the car placed there along the road (ForzaCar::PlaceAt: ground snap, physics reset); the node at module+0x110.

@@ -49,6 +49,12 @@ public sealed class MyMod : Mod
 </Project>
 ```
 
+## Forza Horizon 2 Presents Fast & Furious
+
+With platform 2.10.0 or later, .NET mods run in the Fast & Furious standalone too, from its own folders: FH2DotNet.dll in `fh2ff-mods`, the SDK in `fh2ff-mods\dotnet\`, hosted mods in `fh2ff-mods-dotnet\<Name>\` and scripts in `fh2ff-mods-dotnet\scripts\`. The platform API works there as in FH2, and so do most of the `FH2` classes and natives, at Fast & Furious's own addresses: the car, the profile and garage, the world's time and weather, the camera, sound, flames, the radio, ANNA's menu, pop-ups, spawning cars and the waypoint. Off there for now: the HUD speedometer's gauges, `World.Places`, `World.TravelTo` and `Player.DriveCar`; `World.TrafficEnabled = false` doesn't clear the traffic yet. `platform.log` says what's off.
+
+A mod written for both reads `RunningGame` (`GameKind.ForzaHorizon2` or `GameKind.FastAndFurious`) before it hooks or patches the game: in Fast & Furious, a mod that never did was made for FH2, and its hooks and patches in the game are refused. `ModPlatform.GameOffset(fh2Offset)` gives Fast & Furious's offset for one of FH2's the platform knows, and `ReadGameFile` reads the running game's own copy of a media file.
+
 ## VB.NET
 
 VB.NET mods work in both modes. Set `<FH2ModType>` to the full class name, including the root namespace (`CarSpawner.CarSpawnerMod`). VB has no pointers, function pointers or spans, and can't declare `[UnmanagedCallersOnly]`, so:
