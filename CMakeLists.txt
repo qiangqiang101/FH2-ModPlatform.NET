@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 # FH2DotNet.dll, the bridge that runs .NET mods, built alongside the platform
 # it ships with (the platform submodule). The managed side is built by dotnet;
 # scripts/build.sh builds both and stages dist/.
-project(fh2_dotnet VERSION 0.13.1 LANGUAGES C CXX)
+project(fh2_dotnet VERSION 0.14.0 LANGUAGES C CXX)
 
 # The platform: the submodule, or another checkout (-DFH2DOTNET_PLATFORM=...). Fast & Furious needs its API 13
 # (fh2mod.h's game()); with an older one FH2DotNet is FH2's alone.
