@@ -228,7 +228,7 @@ In your mod:
 
 ## Writing a mod
 
-Everything you need is on `Mod` (per mod) and `ModPlatform` (process-wide). Each method maps to one function in [`fh2mod.h`](platform/include/fh2mod.h), and the platform's [API docs](platform/docs/api.md) apply as written. A few things are specific to .NET:
+Everything you need is on `Mod` (per mod) and `ModPlatform` (process-wide). Each method maps to one function in [`fh2mod.h`](https://github.com/Trinculo54/fh2-mod-platform/blob/main/include/fh2mod.h), and the platform's [API docs](https://github.com/Trinculo54/fh2-mod-platform/blob/main/docs/api.md) apply as written. A few things are specific to .NET:
 
 - **Callbacks** (settings, pages, title entries, hotkeys, commands, instruction hooks) are ordinary delegates, kept alive for the life of the process. An exception thrown from one is caught and logged to `platform.log`, never passed on to the game. A command that throws replies `error: <message>`.
 - **Threads.** `OnInit` runs on the platform's thread: keep it quick, and start a `Thread` for anything slow, such as `ModPlatform.WaitForGame()` or `WaitForCode()`. The platform's rules about which thread each callback runs on still apply.
