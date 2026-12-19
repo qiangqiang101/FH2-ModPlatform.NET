@@ -439,6 +439,13 @@ FH2ModApi make_api() {
     a.set_page_tile_icon   = api_set_page_tile_icon;
     a.open_map             = api_open_map;
     a.fast_travel          = api_fast_travel;
+    // API 13 (2.9.4) and 14 (2.10.0): no car packs, no car yet, and Forza Horizon 2 itself (offsets are its own).
+    a.car_info             = [](int32_t, FH2CarInfo*) -> int { return -1; };
+    a.player_car_id        = []() -> int32_t { return 0; };
+    a.game                 = []() -> uint32_t { return FH2MOD_GAME_FH2; };
+    a.game_offset          = [](uintptr_t fh2_offset) -> uintptr_t { return fh2_offset; };
+    a.read_game_file       = [](FH2Mod*, const char*, const char*, void*, size_t) -> size_t { return 0; };
+    a.at_code_ready        = [](FH2Mod*, void (*)(void*, void*), void*) -> int { return 0; };
     return a;
 }
 

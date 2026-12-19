@@ -40,7 +40,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-// Which game the platform runs for (API 13): Forza Horizon 2, or Forza Horizon 2 Presents Fast & Furious, whose
+// Which game the platform runs for (API 14): Forza Horizon 2, or Forza Horizon 2 Presents Fast & Furious, whose
 // mods have folders of their own: fh2ff-mods (this DLL, dotnet\) and fh2ff-mods-dotnet (the hosted mods).
 bool g_ff = false;
 const wchar_t* mods_folder() { return g_ff ? L"fh2ff-mods" : L"fh2-mods"; }
@@ -579,7 +579,7 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
     if (!api || api->api_version < 1) return 1;
     g_api = api;
 #ifdef FH2MOD_GAME_FF
-    g_ff = api->api_version >= 13 && api->game() == FH2MOD_GAME_FF;
+    g_ff = api->api_version >= 14 && api->game() == FH2MOD_GAME_FF;
 #endif
 
     FH2ModInfo info{};

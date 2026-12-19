@@ -85,6 +85,7 @@ internal static partial class Port
         [0x8CA820] = (0x90E9B0, "40 53 48 83 EC 30 48 8B 49 08 48 8B"),   // TRAVEL::GET_FAST_TRAVEL_MODULE
         [0x8E98E0] = (0x9217C0, "48 89 5C 24 08 57 48 83 EC 20 48 8B"),   // pause menu enter
         [0x912860] = (0x957BB0, "40 57 48 83 EC 40 48 C7 44 24 20 FE"),   // event enter
+        [0x964810] = (0x9A8610, "48 89 5C 24 18 57 48 83 EC 70 48 8B"),   // States::WaitForPause update
         [0x99C4C0] = (0x9E03A0, "48 89 5C 24 10 56 48 83 EC 20 41 0F"),   // WORLD::CLEAR_REWIND
         [0xA65CA0] = (0xA9C4B0, "40 53 48 83 EC 70 48 C7 44 24 30 FE"),   // GAME::FEATURE_UNLOCKS
         [0xA67500] = (0xA9DF10, "40 53 55 56 57 41 56 48 83 EC 20 4C"),   // GAME::IS_FEATURE_UNLOCKED

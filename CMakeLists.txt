@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.20)
 # scripts/build.sh builds both and stages dist/.
 project(fh2_dotnet VERSION 0.14.0 LANGUAGES C CXX)
 
-# The platform: the submodule, or another checkout (-DFH2DOTNET_PLATFORM=...). Fast & Furious needs its API 13
+# The platform: the submodule, or another checkout (-DFH2DOTNET_PLATFORM=...). Fast & Furious needs its API 14
 # (fh2mod.h's game()); with an older one FH2DotNet is FH2's alone.
 set(FH2DOTNET_PLATFORM "${CMAKE_SOURCE_DIR}/platform" CACHE PATH "The FH2 Mod Platform's source")
 add_subdirectory(${FH2DOTNET_PLATFORM} platform)   # fh2mod_platform (d3dcompiler_47.dll, DWrite.dll) and fh2mod_api

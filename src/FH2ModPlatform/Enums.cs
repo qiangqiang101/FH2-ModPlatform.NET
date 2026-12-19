@@ -26,8 +26,10 @@ public enum ApiLevel : uint
     PageTexts = 11,
     /// <summary>Platform 2.9.3: leaving the pause menu, a tile's icon, the map, fast travel.</summary>
     MapAndTravel = 12,
+    /// <summary>Platform 2.9.4: what the platform knows of a car, and the player's car.</summary>
+    CarLookup = 13,
     /// <summary>Platform 2.10.0: Forza Horizon 2 Presents Fast &amp; Furious, the game's offsets there, the game's own files.</summary>
-    FastAndFurious = 13,
+    FastAndFurious = 14,
 }
 
 /// <summary>The game the platform runs for (<c>FH2MOD_GAME_...</c>).</summary>

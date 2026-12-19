@@ -83,7 +83,8 @@ def shape(code, at, length):
                 if op.mem.base == x86.X86_REG_RIP: ops.append('[rip]')
                 else:
                     ops.append('[%d %d %d %d]' % (op.mem.base, op.mem.index, op.mem.scale, op.mem.segment))
-                    disps.append(op.mem.disp)
+                    if op.mem.base not in (x86.X86_REG_RSP, x86.X86_REG_RBP):   # the stack frame isn't a struct field
+                        disps.append(op.mem.disp)
             elif op.type == x86.X86_OP_IMM:
                 big = ins.group(x86.X86_GRP_JUMP) or ins.group(x86.X86_GRP_CALL) or abs(op.imm) >= 0x100000
                 ops.append('addr' if big else 'imm%d' % op.imm)

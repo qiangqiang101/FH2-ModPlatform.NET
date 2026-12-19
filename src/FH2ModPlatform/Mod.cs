@@ -328,13 +328,13 @@ public abstract unsafe partial class Mod
         return p;
     }
 
-    // ---- Which game (API 13) -------------------------------------------------
+    // ---- Which game (API 14) -------------------------------------------------
 
     private bool _askedGame;
     private bool _toldMadeForFh2;
 
     /// <summary>
-    /// The game the platform runs for (API 13): Forza Horizon 2, or Forza Horizon 2 Presents Fast &amp; Furious, whose
+    /// The game the platform runs for (API 14): Forza Horizon 2, or Forza Horizon 2 Presents Fast &amp; Furious, whose
     /// mods go in fh2ff-mods (fh2ff-mods-dotnet for hosted ones). Reading it tells the SDK your mod knows: in Fast &amp;
     /// Furious, a mod that never did was made for FH2 (its addresses are FH2's, where Fast &amp; Furious has other code),
     /// so its hooks and byte patches in the game are refused, as the platform does for a DLL. Its other features work.
@@ -355,7 +355,7 @@ public abstract unsafe partial class Mod
         if (!_toldMadeForFh2)
         {
             _toldMadeForFh2 = true;
-            Log("made for Forza Horizon 2: it never read RunningGame (Mod.RunningGame, API 13), so its addresses are Forza Horizon 2's, "
+            Log("made for Forza Horizon 2: it never read RunningGame (Mod.RunningGame, API 14), so its addresses are Forza Horizon 2's, "
                 + "where Fast & Furious has other code. What it changes in the game stays off; its other features work");
         }
         Log($"can't {make} {what ?? "(unnamed)"}: made for Forza Horizon 2");
@@ -365,7 +365,7 @@ public abstract unsafe partial class Mod
     /// <summary>
     /// A file from one of the game's own media zips, as the game ships it (not as mods changed it), or null:
     /// <c>ReadGameFile("UI.zip", "Controls/HUDRadioControl.xaml")</c>. For editing a game file with
-    /// <see cref="SetFile(string, byte[])"/>, from the running game's copy (Fast &amp; Furious's in Fast &amp; Furious). API 13; any thread.
+    /// <see cref="SetFile(string, byte[])"/>, from the running game's copy (Fast &amp; Furious's in Fast &amp; Furious). API 14; any thread.
     /// </summary>
     public byte[]? ReadGameFile(string zip, string name)
     {

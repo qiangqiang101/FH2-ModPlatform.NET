@@ -162,7 +162,7 @@ public static unsafe class ModPlatform
     private static int s_game;   // 0 not read yet, else a GameKind
 
     /// <summary>
-    /// The game the platform runs for: Forza Horizon 2, or Forza Horizon 2 Presents Fast &amp; Furious (API 13; before it,
+    /// The game the platform runs for: Forza Horizon 2, or Forza Horizon 2 Presents Fast &amp; Furious (API 14; before it,
     /// always Forza Horizon 2). Reading it here doesn't mark your mod: read <see cref="Mod.RunningGame"/> for that.
     /// </summary>
     public static GameKind Game
@@ -179,7 +179,7 @@ public static unsafe class ModPlatform
 
     /// <summary>
     /// The running game's offset for one of Forza Horizon 2's (FH2's own in FH2): Fast &amp; Furious's counterpart, or
-    /// 0 when the platform doesn't know it (it knows the offsets it uses and fh2game.h's). API 13; before it, the
+    /// 0 when the platform doesn't know it (it knows the offsets it uses and fh2game.h's). API 14; before it, the
     /// offset itself.
     /// </summary>
     public static nint GameOffset(nint fh2Offset) =>
