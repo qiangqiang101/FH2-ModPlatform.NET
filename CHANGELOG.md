@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.14.0 (preview)
 
 ### New
 - **Forza Horizon 2 Presents Fast & Furious** (platform 2.10.0 and later): .NET mods run there too. FH2DotNet.dll goes in `fh2ff-mods`, the SDK in `fh2ff-mods\dotnet`, hosted mods in `fh2ff-mods-dotnet\<Name>\` and scripts in `fh2ff-mods-dotnet\scripts\`. The platform API works there as in FH2, and so do the `FH2` classes and `GameCode.Call`'s natives: at Fast & Furious's addresses (`FH2/Port.FF.g.cs`, made by `tools/port_ff.py` from the game's code, each checked to be FH2's instructions), with the struct fields and virtual slots Fast & Furious lays out differently (its profile's garage and car settings, the player inputs, the map's controller). Not there yet: the HUD speedometer's gauges, `World.Places` (its bucket list and career unlocks differ), `World.TravelTo` (Fast & Furious has one map; `Player.DriveCar` works there, through its car_reload flow), and switching the free-roam Drivatars' pool off (switching them off only stops new ones).
