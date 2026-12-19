@@ -118,7 +118,7 @@ public static unsafe partial class GameCode
     // the platform compares with it too, and refuses to hook code that differs from it.
 
     /// <summary>The 24 November 2015 build's image size.</summary>
-    private const uint KnownImageSize = 0x3A18000;
+    private static uint KnownImageSize => ModPlatform.GameImageSize;
 
     /// <summary>
     /// Like <see cref="Matches"/>, but still true where another mod has hooked that code: then the bytes are read

@@ -28,7 +28,7 @@ public static unsafe partial class HostEntry
             Key = u.Str(PageKey),
             Title = u.Str(".NET mods"),
             Label = u.Str("Hosted .NET mods"),
-            Description = u.Str("The mods FH2DotNet runs from fh2-mods-dotnet, each with its version and what it's doing."),
+            Description = u.Str($"The mods FH2DotNet runs from {DotNetFolder}, each with its version and what it's doing."),
             OnOpen = &PageOpened,
             OnSelect = &PageSelected,
         };
@@ -56,7 +56,7 @@ public static unsafe partial class HostEntry
                 info?.Name ?? e.Name,
                 failed ? "Error" : running ? info?.Version ?? "" : "Off",
                 about + (failed
-                    ? $"It isn't working ({e.State}); fh2-mods\\platform.log says why. Press A to try again."
+                    ? $"It isn't working ({e.State}); {Path.GetFileName(ModPlatform.ModsDir)}\\platform.log says why. Press A to try again."
                     : running ? "Press A to reload it (after you've rebuilt it)." : $"It isn't running: {e.State}."),
                 e.Where,
                 failed,
@@ -69,12 +69,12 @@ public static unsafe partial class HostEntry
                 var folder = Path.GetFileName(dir);
                 rows.Add(new ModRow(folder, folder[..^".disabled".Length], "Off",
                     "Turned off: its folder's name ends in .disabled. Rename it without that and restart the game to turn it on.",
-                    $"fh2-mods-dotnet\\{folder}", false, true));
+                    $"{DotNetFolder}\\{folder}", false, true));
             }
         }
         catch (IOException) { }
         if (rows.Count == 0)
-            rows.Add(new ModRow("", "No hosted .NET mods", "", "Hosted mods go in fh2-mods-dotnet\\<Name>\\<Name>.dll.", "", false, true));
+            rows.Add(new ModRow("", "No hosted .NET mods", "", $"Hosted mods go in {DotNetFolder}\\<Name>\\<Name>.dll.", "", false, true));
         s_rows = rows.ToArray();
     }
 

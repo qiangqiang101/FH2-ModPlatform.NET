@@ -87,6 +87,8 @@ public static unsafe class Skills
             for (int i = 0; i < 3; i++)
             {
                 var (vt, load, name) = s_skills[i];
+                (vt, load) = (Port.Rva(vt), Port.Rva(load));   // FH2's: the running game's
+                if (vt == 0 || load == 0) continue;
                 nint slot = b + vt + LoadSlot * 8;
                 if (!GameCode.SlotMatchesBuild(slot, b + load))
                 {

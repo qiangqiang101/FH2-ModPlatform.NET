@@ -35,7 +35,13 @@ public enum NativeThread : byte
 }
 
 /// <summary>One of the game's functions in the native table (natives/natives.json).</summary>
-public sealed record NativeInfo(uint Hash, string Name, int Offset, string Bytes, NativeType Returns, NativeType[] Params, NativeThread Thread);
+public sealed record NativeInfo(uint Hash, string Name, int Fh2Offset, string Fh2Bytes, NativeType Returns, NativeType[] Params, NativeThread Thread)
+{
+    /// <summary>The running game's offset: FH2's, or Fast &amp; Furious's (0 if it hasn't this function).</summary>
+    public int Offset => global::FH2.Port.CodeOffset(Fh2Offset);
+    /// <summary>The bytes the function starts with in the running game.</summary>
+    public string Bytes => global::FH2.Port.CodeBytes(Fh2Offset, Fh2Bytes);
+}
 
 /// <summary>
 /// Calling the game's own functions ("natives"): by hash, from
@@ -104,6 +110,8 @@ public static unsafe partial class GameCode
             throw new InvalidOperationException($"{n.Name} has to be called on the game's thread: from Game.Tick, or inside Game.Run(...)");
         var b = ModPlatform.GameBase;
         if (b == 0) throw new InvalidOperationException("The game's code isn't there yet");
+        if (n.Offset == 0)
+            throw new NotSupportedException($"{n.Name} isn't in Fast & Furious (its code there isn't Forza Horizon 2's)");
         if (!s_checked.GetOrAdd(n.Hash, _ => MatchesBuild(b + n.Offset, Hex(n.Bytes))))
             throw new InvalidOperationException($"{n.Name}: the code at game+0x{n.Offset:X} isn't the game build's (another game build, or a mod changed it)");
         return Invoke<T>(b + n.Offset, args, n.Params);
@@ -123,8 +131,9 @@ public static unsafe partial class GameCode
     public static T CallAddress<T>(nint address, params object?[] args)
     {
         var b = ModPlatform.GameBase;
-        if (b == 0 || address < b + 0x1000 || address >= b + 0x1DB4000)
-            throw new ArgumentException($"0x{address:X} isn't in the game's code (game+0x1000 to game+0x1DB4000)", nameof(address));
+        int end = global::FH2.Port.CodeEnd;
+        if (b == 0 || address < b + 0x1000 || address >= b + end)
+            throw new ArgumentException($"0x{address:X} isn't in the game's code (game+0x1000 to game+0x{end:X})", nameof(address));
         return Invoke<T>(address, args, null);
     }
 

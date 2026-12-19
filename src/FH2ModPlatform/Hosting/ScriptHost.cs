@@ -41,7 +41,7 @@ internal static class ScriptHost
         var dir = Path.GetDirectoryName(typeof(Mod).Assembly.Location)!;
         var file = Path.Combine(dir, CompilerFile);
         if (!File.Exists(file))
-            throw new FileNotFoundException($"the script compiler isn't installed (fh2-mods\\dotnet\\{CompilerFile})");
+            throw new FileNotFoundException($"the script compiler isn't installed ({Path.GetFileName(ModPlatform.ModsDir)}\\dotnet\\{CompilerFile})");
         var alc = new CompilerContext(file);
         var type = alc.LoadFromAssemblyPath(file).GetType("FH2ModPlatform.Scripting.ScriptCompiler", throwOnError: true)!;
         return s_compile = type.GetMethod("Compile", BindingFlags.Public | BindingFlags.Static)!;

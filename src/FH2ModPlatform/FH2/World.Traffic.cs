@@ -57,10 +57,15 @@ public static unsafe partial class World
             var api = ModPlatform.Api;
             var spawn = api->HookFunction(owner, u.Str("FH2 car spawner (World.TrafficEnabled)"), (void*)(b + Addresses.CarSpawnUpdate.Offset),
                 (delegate* unmanaged<nint, float, void>)&OnSpawnUpdate, s_spawnSlot);
-            var pool = api->HookFunction(owner, u.Str("FH2 free-roam Drivatars (World.FreeRoamDrivatarsEnabled)"),
-                (void*)(b + Addresses.FreeroamDrivatarUpdate.Offset), (delegate* unmanaged<nint, float, void>)&OnDrivatarUpdate, s_drivatarSlot);
             bool ok = spawn is not null && api->EnableHooks(owner, spawn) != 0;
-            ok &= pool is not null && api->EnableHooks(owner, pool) != 0;
+            if (Game.Mismatch(b, [Addresses.FreeroamDrivatarUpdate]) is { } noPool)
+                Game.Log(owner, $"World.FreeRoamDrivatarsEnabled: the Drivatar pool isn't as expected at {noPool}; off only stops new ones coming");
+            else
+            {
+                var pool = api->HookFunction(owner, u.Str("FH2 free-roam Drivatars (World.FreeRoamDrivatarsEnabled)"),
+                    (void*)(b + Addresses.FreeroamDrivatarUpdate.Offset), (delegate* unmanaged<nint, float, void>)&OnDrivatarUpdate, s_drivatarSlot);
+                ok &= pool is not null && api->EnableHooks(owner, pool) != 0;
+            }
             if (!ok) Game.Log(owner, "World.TrafficEnabled / FreeRoamDrivatarsEnabled: couldn't hook the car spawner");
         }) { IsBackground = true, Name = "FH2 traffic" }.Start();
     }

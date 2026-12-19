@@ -5,7 +5,12 @@ namespace FH2;
 
 internal static partial class Addresses
 {
-    internal readonly record struct Code(string Name, int Offset, string Bytes);
+    internal readonly record struct Code(string Name, int Fh2Offset, string Fh2Bytes)
+    {
+        // The running game's (Port.cs): FH2's, or Fast & Furious's; 0 and bytes that never match when it hasn't it.
+        public int Offset => Port.CodeOffset(Fh2Offset);
+        public string Bytes => Port.CodeBytes(Fh2Offset, Fh2Bytes);
+    }
 
     // ---- The game thread ---------------------------------------------------------------
     // ForzaCar's per-frame update (fh2game.h FH2_GAME_FORZACAR_UPDATE, 0x2A9400), its first
@@ -22,9 +27,10 @@ internal static partial class Addresses
     // profile, the profile's vfunc 0xD8 its garage, and garage+8 its key/value store
     // ("Main/Credits", "Main/CareerCar"...).
     public static readonly Code ProfileManager = new("ProfileManager()", 0x327270, "48 8B 05 A1 CB 18 03 C3");
-    public const int ProfileManagerGlobal = 0x327277 + 0x318CBA1;
+    public static int ProfileManagerGlobal => Port.Rva(0x327277 + 0x318CBA1);
     public const int CurrentProfileSlot = 0x50 / 8;
-    public const int GarageSlot = 0xD8 / 8;
+    // Fast & Furious's profile has four more virtual functions before these: its garage 0xF8, its car settings 0x120.
+    public static int GarageSlot => Port.Ff(0xD8, 0xF8) / 8;
     public const int StoreField = 0x08;
 
     // Value* Store::Get(store, Value* out, const char* key); the value's int is at +8.
@@ -50,7 +56,7 @@ internal static partial class Addresses
     public static readonly Code LoadOptions = new("CarLoadOptions()", 0x215EC0, "48 89 5C 24 08 57 48 83 EC 20 33 FF");
     public const int LoadOptionsSize = 0x80;
     // Pause > My Cars, after SetCurrentCar: profile->vfunc[0x100]()->vfunc[0x1A8](sub, garage, garageId).
-    public const int PlayerCarSettingsSlot = 0x100 / 8;
+    public static int PlayerCarSettingsSlot => Port.Ff(0x100, 0x120) / 8;
     public const int SetPlayerCarSlot = 0x1A8 / 8;
 
     // ---- The car (ForzaCar) ------------------------------------------------------------------
@@ -93,15 +99,17 @@ internal static partial class Addresses
     // bool CCarDynamics::UpdateDynamics(this, rdx, r8, uint32 r9, float dt): every simulated car, every
     // physics step, on the physics thread (CCarDynamics vtables 0x2EB4B08 and 0x2EB5D68, slot 16).
     public static readonly Code UpdateDynamics = new("CCarDynamics::UpdateDynamics", 0x12C1EA0, "48 89 5C 24 08 48 89 6C 24 10 48 89");
-    public const int DynamicsVtable = 0x2EB4B08, DynamicsVtableRefCounted = 0x2EB5D68;
+    public static int DynamicsVtable => Port.Rva(0x2EB4B08);
+    public static int DynamicsVtableRefCounted => Port.Rva(0x2EB5D68);
     public const int DynamicsSimulatedField = 0x178;   // int: 1 for every simulated car (the player's, AI, traffic)
     public const int DynamicsVelocity = 0x50;          // float[3], m/s: written within the physics step to push the car
 
     // ---- Exhaust flames (from FnFNitro) ----------------------------------------------------------------
     // A car's presentation: ForzaCar+0x4D38, a CCarPresentationDeferred holding the CarPresentation11 at +8.
     public const int CarPresentationField = 0x4D38, DeferredPresentationInner = 0x8;
-    public const int DeferredPresentationVtable = 0x2EBEF68;
-    public const int PresentationVtable = 0x2EC1450, PresentationVtableRefCounted = 0x2EC2B70;
+    public static int DeferredPresentationVtable => Port.Rva(0x2EBEF68);
+    public static int PresentationVtable => Port.Rva(0x2EC1450);
+    public static int PresentationVtableRefCounted => Port.Rva(0x2EC2B70);
     // uint64 CarPresentation11::UpdateBackfire(pres, message, 0, 0) (its vtable slot 76): the game's backfire
     // routine. The message starts with 8 exhaust tips of 0x60 bytes: a 4x4 matrix, then a flag byte at +0x40 for
     // each tip to fire. It runs on the thread of the game logic's frame step below.
@@ -111,10 +119,11 @@ internal static partial class Addresses
     // The car's exhaust locators: 8 weak pointers at ForzaCar+0x88 (object, then control block with the use count
     // at +8); a locator's vfunc 2 gives its matrix. Empty until the car resolves them (ForzaCar vfunc 58).
     public const int CarExhaustLocators = 0x88;
-    public const int ForzaCarVtable = 0x2C5CB80;
+    public static int ForzaCarVtable => Port.Rva(0x2C5CB80);
     public static readonly Code ResolveLocatorsEntry = new("ForzaCar vtable: resolve locators", 0x2C5CB80 + 58 * 8, "40 DB F7 40 01 00 00 00");
-    public const int ResolveLocatorsSlot = 58, ResolveLocatorsFn = 0xF7DB40;
-    public const int ImageSize = 0x3A18000;
+    public const int ResolveLocatorsSlot = 58;
+    public static int ResolveLocatorsFn => Port.Rva(0xF7DB40);
+    public static int ImageSize => (int)FH2ModPlatform.ModPlatform.GameImageSize;
 
     // ---- Sound: the game's own FMOD (FnFNitro, after HonkHonk) ------------------------------------------
     // Each FMOD function names itself in FMOD's error-trace string ("System::createSound"...). Every call is
@@ -143,7 +152,8 @@ internal static partial class Addresses
     // three chase cameras. Other cameras share them: the vtables say which is which.
     public static readonly Code ViewMatrixMounted = new("CameraMounted view matrix", 0x1034360, "48 89 5C 24 08 57 48 83 EC 70 C5 F8");
     public static readonly Code ViewMatrixChase = new("CameraFollow view matrix", 0x1034430, "48 8B C4 48 89 58 18 57 48 81 EC 00");
-    public static readonly int[] ShakeCameraVtables = [0x2E78120, 0x2E77EA8, 0x2E703B0, 0x2E783A0, 0x2E78610, 0x2E78880];
+    private static int[]? s_shakeCameraVtables;
+    public static int[] ShakeCameraVtables => s_shakeCameraVtables ??= Port.Rvas(0x2E78120, 0x2E77EA8, 0x2E703B0, 0x2E783A0, 0x2E78610, 0x2E78880);
     // float GetFov(camera), vtable slot +0x70: an angle in radians, what the view is drawn with. One for the mounted
     // cameras, one for the chase cameras (FnFNitro's FOV boost; the slot from Extra Options' notes).
     public static readonly Code FovMounted = new("CameraMounted::GetFov", 0x10340F0, "80 B9 18 02 00 00 00 74 11 C5 FA 10");
@@ -153,14 +163,19 @@ internal static partial class Addresses
     // one's vtable +0x38 gives its camera, a director (vtable 0x2C6C840). Its active camera is at +0x208; its groups
     // (camera modes) at +0x1B0, the current one from CurrentCameraGroup(director + 0x1B0), changed with SetCameraGroup.
     public const int ViewsChain1 = 0x48, ViewsChain2 = 0x98, ViewsChain3 = 0x2D0, ViewCameraSlot = 0x38;
-    public const int DirectorVtable = 0x2C6C840, DirectorActive = 0x208, DirectorGroups = 0x1B0, DirectorGroupCount = 0x1D0;
+    public static int DirectorVtable => Port.Rva(0x2C6C840);
+    public const int DirectorActive = 0x208;
+    public const int DirectorGroups = 0x1B0;
+    public const int DirectorGroupCount = 0x1D0;
     public const int CameraPositionSlot = 0x158;   // void(camera, double out[4]): where it is (any camera)
     public static readonly Code CurrentCameraGroup = new("camera director current group", 0x399FF0, "48 83 EC 58 48 8D 54 24 20 E8 D2 32");
     public static readonly Code SetCameraGroup = new("camera director set group", 0xFE5780, "40 53 57 41 56 48 83 EC 20 48 8B 81");
     public static readonly Code ReplayShot = new("camera director replay shot", 0xFE5E30, "48 89 5C 24 08 48 89 6C 24 10 48 89");
     // void Flash(view, 3, 0.6f): the white flash between cameras; the view's vtable 0x2E6E890 or 0x2C66188, not while +0xB1.
     public static readonly Code CameraFlash = new("camera flash", 0xFDDAE0, "48 89 5C 24 08 57 48 81 EC D0 00 00");
-    public const int ViewVtableA = 0x2E6E890, ViewVtableB = 0x2C66188, ViewBusy = 0xB1;
+    public static int ViewVtableA => Port.Rva(0x2E6E890);
+    public static int ViewVtableB => Port.Rva(0x2C66188);
+    public const int ViewBusy = 0xB1;
     public static readonly Code[] CameraDirector = [CurrentCameraGroup, SetCameraGroup, ReplayShot, CameraFlash];
 
     // ---- The HUD speedometer (FnFNitro) -------------------------------------------------------------------
@@ -178,7 +193,8 @@ internal static partial class Addresses
 
     // ---- The game's text language (FH2 ANNA, Extra Options) ------------------------------------------------
     // The string tables' manager, [game+0x3662990]: its code ("EN", "DE", "CHT"...) is an MSVC std::string at +0x30.
-    public const int StringsManagerGlobal = 0x3662990, LanguageCodeField = 0x30;
+    public static int StringsManagerGlobal => Port.Rva(0x3662990);
+    public const int LanguageCodeField = 0x30;
 
     // Repairing: what the stateflow's ResetCarDamage behavior (global.reset_car_damage, used by the
     // garage, road trips and car meets; on-enter 0x8FD920) does to a car:
@@ -193,7 +209,7 @@ internal static partial class Addresses
     // ---- HUD notifications (fh2game.h; the Achievements and Community Garage mods use them) ----------
     // The HUD's notification component (HUDMinorNotificationComponent, vtable 0x2CD7B70): an
     // instruction in its constructor and one in its destructor, with rbx = the component.
-    public const int NotificationVtable = 0x2CD7B70;
+    public static int NotificationVtable => Port.Rva(0x2CD7B70);
     public static readonly Code NotificationCtorAt = new("HUD notification constructor", 0x73E0B1, "48 8D 8B A0 01 00 00");
     public static readonly Code NotificationDtorAt = new("HUD notification destructor", 0x73F046, "48 89 41 28 48 81 C1 A0 01 00 00");
     // An instruction in the AchievementsModule's per-frame tick, on the game's thread.
@@ -212,14 +228,15 @@ internal static partial class Addresses
     // ---- The world ----------------------------------------------------------------------------
     // The player manager global (FH2 ANNA, Extra Options): +0x48 the simulation (its +0x28: paused,
     // byte), whose +0x98 is the world, whose +0x480 is the time of day (getter 0x2E1F90 below).
-    public const int PlayerManagerGlobal = 0x34ABA60;
+    public static int PlayerManagerGlobal => Port.Rva(0x34ABA60);
     // ---- Moments (FH2 ANNA's autodrive) and hiding the UI (ANNA-DroneMode) -----------------------------
     // uintptr_t PauseEnter(state): the pause menu opens. uintptr_t EventEnter(context): an event starts.
     public static readonly Code PauseEnter = new("pause menu enter", 0x8E98E0, "48 89 5C 24 08 57 48 83 EC 20 48 8B");
     public static readonly Code EventEnter = new("event enter", 0x912860, "40 57 48 83 EC 40 48 C7 44 24 20 FE");
     // void ClearRewind(rewind, 1, 1): forgets the rewind buffer; the rewind at [0x34D5710], while the recorder [0x34D5700] is.
     public static readonly Code ClearRewindCode = new("rewind clear", 0x99C4C0, "48 89 5C 24 10 56 48 83 EC 20 41 0F");
-    public const int RewindGlobal = 0x34D5710, RewindRecorderGlobal = 0x34D5700;
+    public static int RewindGlobal => Port.Rva(0x34D5710);
+    public static int RewindRecorderGlobal => Port.Rva(0x34D5700);
     // Application::Render's UI wait (renderer, surface, parameters), draw (app, screen, transform) and present (app,
     // transform): with the UI hidden they let go of what they're handed (the surface's Release at +0x18; the screen's
     // root refcount at +0x10, freed with the game's FreeObject) and draw nothing.
@@ -244,24 +261,28 @@ internal static partial class Addresses
     // The radio (ANNA-DroneMode): the radio UI is a shared_ptr from GetRadioUi([0x34C0F40], out); ChangeStation(ui, 1 the
     // next / 0 the one before), as the game's own D-pad does. HudStatusRadioManager::OnSystemEvent(manager, event, code,
     // payload): event 0x10, about every frame, has the station at manager +0x48, the song +0x08, the artist +0x28.
-    public const int RadioUisGlobal = 0x34C0F40;
+    public static int RadioUisGlobal => Port.Rva(0x34C0F40);
     public static readonly Code GetRadioUi = new("get the radio UI", 0x766C70, "40 53 48 83 EC 30 48 8B 49 08 48 8B");
     public static readonly Code ChangeStation = new("radio change station", 0x660E50, "48 8B C4 57 48 83 EC 70 48 C7 40 A8");
     // RadioSystem (XboxMusicRadio, FH2 Underglow): the global 0x365D410, vtable 0x2E76818; its +0x40 SetStation(self,
     // const std::string& name) is how every station change goes. The radio UI's stations: std::map<int, std::string> at
     // +0x68 (0 off, 1-7 the game's, 8 Xbox Music): node left +0, parent +8, right +0x10, nil flag +0x19, key +0x20, name +0x28.
-    public const int RadioSystemGlobal = 0x365D410, RadioSystemVtable = 0x2E76818, SetStationSlot = 0x40, RadioStationMap = 0x68;
+    public static int RadioSystemGlobal => Port.Rva(0x365D410);
+    public static int RadioSystemVtable => Port.Rva(0x2E76818);
+    public const int SetStationSlot = 0x40;
+    public const int RadioStationMap = 0x68;
     public static readonly Code SetStation = new("RadioSystem::SetStation", 0x1021450, "48 89 5C 24 18 48 89 6C 24 20 56 57");
     public static readonly Code HudRadioEvent = new("HudStatusRadioManager::OnSystemEvent", 0x7835B0, "48 89 74 24 10 57 48 83 EC 30 49 8B");
     // The game's database object (FnFNitro's and FH2 Underglow's upgrade kits): its virtual slot 8 runs a statement,
     // (self, out, const char* sql). The string lookup (manager, table, key) -> const wchar_t*, "" for a key no table has.
-    public const int DatabaseGlobal = 0x34B3640, DatabaseQuerySlot = 8;
+    public static int DatabaseGlobal => Port.Rva(0x34B3640);
+    public const int DatabaseQuerySlot = 8;
     // A menu page's data source prepares the page's SQL (FH2 Underglow): (source, const char* sql, db); the upgrade shop's
     // lists go through it, not through the database object's query.
     public static readonly Code MenuQuery = new("menu data source query", 0x140C3F0, "40 57 48 83 EC 60 48 C7 44 24 20 FE");
     // The light where the player's car is: a scale in the game's global lighting, beside the sun's direction and the
     // sky's colour, that drops to a fifth or less in a tunnel (FH2 ANNA's tunnel headlights).
-    public const int ZoneLightGlobal = 0x366101C;
+    public static int ZoneLightGlobal => Port.Rva(0x366101C);
     public static readonly Code StringLookup = new("string lookup", 0x123D780, "48 83 EC 38 B8 FF FF 00 00 45 8B C8 66 3B D0");
     // The weather (FH2 EventLab, the SetWeatherControl state's way): the manager is WeatherOf(LocalPlayer(PlayerManager, 1)),
     // its +0x488; FindWeatherPreset(manager, const std::string*) gives a preset's index in media\weather\Presets.xml (0 for
@@ -288,7 +309,9 @@ internal static partial class Addresses
     public static readonly Code DespawnFestival = new("CarSpawnModule::DespawnFestival", 0x7257A0, "40 53 48 83 EC 20 44 0F B6 C2 48 8D");
     public static readonly Code RespawnCars = new("CarSpawnModule respawn", 0x7258E0, "41 B0 01 41 0F B6 D0 E9 24 FF FF FF");
     public static readonly Code FreeroamDrivatarUpdate = new("FreeroamDrivatarComponent::Update", 0x55E9A0, "48 8B C4 55 48 8D A8 08 FF FF FF 48");
-    public static readonly Code[] Traffic = [CarSpawnUpdate, DespawnTraffic, DespawnFestival, RespawnCars, FreeroamDrivatarUpdate];
+    // The spawner's: traffic, World.SpawnCar, and the Drivatars' spawn bit. The Drivatar pool's update (draining it) is
+    // extra: Fast & Furious's differs, and without it switching the Drivatars off only stops new ones coming.
+    public static readonly Code[] Traffic = [CarSpawnUpdate, DespawnTraffic, DespawnFestival, RespawnCars];
     public const int SpawnModeField = 0x1DC;
     public const int DrivatarMin = 0xB0, DrivatarMax = 0xF0, DrivatarForce = 0x130, DrivatarIdsBegin = 0x218, DrivatarIdsEnd = 0x220,
                      DrivatarReady = 0x210, DrivatarRefresh = 0x188;
@@ -306,7 +329,9 @@ internal static partial class Addresses
     public static readonly Code MoveGate = new("ARCheckpointComponent move gate", 0x74E9F0, "40 55 56 57 48 8D 6C 24 B9 48 81 EC");
     public static readonly Code RouteIdGetter = new("CGameOptions route id", 0x17D8B70, "8B 81 48 01 00 00 C3 CC CC CC CC CC");
     public static readonly Code[] Race = [SortStandings, CountGate, SetRaceState, MoveGate];
-    public const int RaceOptionsHolderGlobal = 0x34D6348, RaceOptionsField = 0xB0, RouteIdSlot = 0x1E;
+    public static int RaceOptionsHolderGlobal => Port.Rva(0x34D6348);
+    public const int RaceOptionsField = 0xB0;
+    public const int RouteIdSlot = 0x1E;
     public const int OptionsRouteId = 0x148, OptionsDrivatars = 0x248, OptionsCars = 0x228;
     public const int ParticipantsBegin = 0x70, ParticipantsEnd = 0x78;
     public const int PartCar = 0x18, PartTime = 0x58, PartProgress = 0x60, PartPlace = 0x98, PartGates = 0xC8, PartState = 0xE0;
@@ -315,7 +340,8 @@ internal static partial class Addresses
     // 0x2EBE7E0) slot 0x190 ApplyDamage(self, uint64 key, const float4* where (the car's own space), float a, float b
     // (how hard: a real crash's first contact about 14.4), float c (about b / 2), int flags (13 the first contact, 8 after));
     // key = the 8 bytes at car +0x344. (The body's slot 0x278, 0x12CD160, isn't a matrix: it writes a double[4] world position.)
-    public static readonly int[] DeferredPresentationVtables = [0x2EBEF68, 0x2EBE7E0];
+    private static int[]? s_deferredPresentationVtables;
+    public static int[] DeferredPresentationVtables => s_deferredPresentationVtables ??= Port.Rvas(0x2EBEF68, 0x2EBE7E0);
     public static readonly Code DeferredApplyDamage = new("CCarPresentationDeferred::ApplyDamage", 0x132AF50, "48 89 5C 24 08 48 89 74 24 18 48 89");
     public const int ApplyDamageSlot = 0x190, CarDamageKey = 0x344;
     // The car's route tracker (FH2 CheckpointCop): car +0x4F40; +0x70 progress in laps (double), +0x8F crossed the finish.
@@ -324,7 +350,8 @@ internal static partial class Addresses
     // graphics), each called from one place; a car's renderer has vtable 0x2EC1450 or 0x2EC2B70.
     public static readonly Code UploadBeams = new("light beams upload", 0x10F6C40, "40 55 56 57 41 54 41 55 41 56 41 57");
     public static readonly Code UploadGlows = new("light glows upload", 0x10F6970, "4C 8B DC 49 89 5B 20 49 89 53 10 55");
-    public const int RendererVtableA = 0x2EC1450, RendererVtableB = 0x2EC2B70;
+    public static int RendererVtableA => Port.Rva(0x2EC1450);
+    public static int RendererVtableB => Port.Rva(0x2EC2B70);
     public static readonly Code[] Navigation = [NavCtor, NavDtor, NearestEvent, NearestBucketList, NearestRoadTrip, NearestBoard, NearestBarnFind, LockWeakWorld];
     public const int SimField = 0x48, SimPausedField = 0x28, WorldField = 0x98, TimeOfDayField = 0x480;
     public static readonly Code WorldTimeOfDay = new("World time of day getter", 0x2E1F90, "48 8B 81 80 04 00 00 C3");
@@ -377,9 +404,10 @@ internal static partial class Addresses
     public static readonly Code WaitForPauseUpdate = new("States::WaitForPause update", 0x964810, "48 89 5C 24 08 57 48 83 EC 70 48 8B");
     public static readonly Code[] MapTravel =
         [FlowContext, FlowTookTransition, EntitySystemOf, EntityGroupManager, LoadEntityGroup, StringAssign, GameDelete, WaitForPauseUpdate];
-    public const int WaitForPauseUpdateSlot = 0x2D2F6F8 + 0x70;
+    public static int WaitForPauseUpdateSlot => Port.Rva(0x2D2F6F8) + 0x70;
     // The loaded world (ExtraOptions' finding, as EventLab reads it): *(0x365AD70) + 8, its track id.
-    public const int WorldTrackGlobal = 0x365AD70, WorldTrackId = 8;
+    public static int WorldTrackGlobal => Port.Rva(0x365AD70);
+    public const int WorldTrackId = 8;
 
     // Every event, bucket list, road trip stop, bonus board and barn find (World.Places): the world (LockWeakWorld on the
     // navigation module +8), a kind's query(world, Shared* out) (each wraps 0x1905FA0 with its component's type key, checked
@@ -415,7 +443,11 @@ internal static partial class Addresses
         BucketDiscovered, BucketSkipped, BucketChallenge, EventRecord, EventRecordValid, EventUnlockState, CareerOf,
     ];
     public const int QueryEntities = 0xA0, TreeLeft = 0, TreeParent = 8, TreeRight = 0x10, TreeIsNil = 0x19, TreeEntity = 0x30, EntityName = 0x48;
-    public const int EventRecordsGlobal = 0x34B6640, EventIdField = 0xB0, EventUnlockId = 0xD0, PlayerCareerField = 0x1A8, CareerUnlocks = 0xF0;
+    public static int EventRecordsGlobal => Port.Rva(0x34B6640);
+    public const int EventIdField = 0xB0;
+    public const int EventUnlockId = 0xD0;
+    public const int PlayerCareerField = 0x1A8;
+    public const int CareerUnlocks = 0xF0;
     public const int DestinationVisible = 0x638, DestinationLocationId = 0x618;
     public const int BoardState = 0x100, BarnState = 0xE0, BarnModelId = 0x108, BucketChallengeId = 0xC;
 
@@ -460,9 +492,11 @@ internal static partial class Addresses
     public static readonly Code GarageCurrentCarId = new("Garage::GetCurrentCarId", 0x2DCAB0, "40 53 48 83 EC 40 48 C7 44 24 20 FE");
     public static readonly Code[] DriveCar = [ChoiceSetModel, ChoiceSetColour, ChoiceSetGarageCar, GarageCurrentCarId];
     public const int ChoiceSetModelSlot = 0x1B8 / 8, ChoiceSetColourSlot = 0x58 / 8, CommitChoicesSlot = 0xB8 / 8;
-    public const int CarLoadManagerGlobal = 0x365ABF0, CarInitSlot = 0x234, NoCarSlot = 0xFFFF;
+    public static int CarLoadManagerGlobal => Port.Rva(0x365ABF0);
+    public const int CarInitSlot = 0x234;
+    public const int NoCarSlot = 0xFFFF;
     public const int CarInitSize = 0x5C0, CarInitKind = 0x488, CarInitLock = 0x588, CarInitLockSpin = 0x600;
-    public const int InitCriticalSectionImport = 0x1DD1108;   // the import InitializeCriticalSectionAndSpinCount
+    public static int InitCriticalSectionImport => Port.Rva(0x1DD1108);   // the import InitializeCriticalSectionAndSpinCount
     public const int LoadRequestState = 0x20, LoadRequestCar = 0x28, LoadRequestNoSlot = 0xC;
     public const int CarModuleCars = 0xA0, CarTreeKey = 0x20, CarTreeEntity = 0x28, AISpawnSlot = 7;
 }

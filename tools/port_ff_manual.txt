@@ -1,0 +1,2 @@
+# FH2 offset -> Fast & Furious offset, found by hand where tools/port's resolve.py has none or the wrong one.
+0x2254390 0x2280270   # the pad's keys table (FH2Mouse's, checked in game; resolve.py's one vote gives 0x2280268)

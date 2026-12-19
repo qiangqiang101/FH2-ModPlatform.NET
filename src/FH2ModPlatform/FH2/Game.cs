@@ -178,7 +178,8 @@ public static unsafe partial class Game
     internal static string? Mismatch(nint b, Addresses.Code[] codes)
     {
         foreach (var c in codes)
-            if (!Matches(b + c.Offset, c.Bytes)) return $"{c.Name} (game+0x{c.Offset:X})";
+            if (c.Offset == 0) return $"{c.Name} (not in Fast & Furious)";
+            else if (!Matches(b + c.Offset, c.Bytes)) return $"{c.Name} (game+0x{c.Offset:X})";
         return null;
     }
 

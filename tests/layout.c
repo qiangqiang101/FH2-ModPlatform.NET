@@ -184,6 +184,12 @@ int main(void) {
     F(FH2ModApi, set_page_tile_icon);
     F(FH2ModApi, open_map);
     F(FH2ModApi, fast_travel);
+    F(FH2ModApi, car_info);
+    F(FH2ModApi, player_car_id);
+    F(FH2ModApi, game);
+    F(FH2ModApi, game_offset);
+    F(FH2ModApi, read_game_file);
+    F(FH2ModApi, at_code_ready);
     S(FH2Toast);
     F(FH2Toast, size);
     F(FH2Toast, key);

@@ -56,6 +56,7 @@ public static unsafe partial class World
             foreach (var (map, state) in new[] { (GameMap.StormIsland, "track_swap.root_island"), (GameMap.Mainland, "track_swap.root_mainland"),
                                                  (CarReload, "car_reload.root") })
             {
+                if (Port.IsFF && map != CarReload) continue;   // Fast & Furious has one map; its car_reload flow is FH2's
                 var xml = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<entity_group id=\"fh2dotnet_travel\">\r\n  <entity id=\"fh2dotnet_travel\">\r\n" +
                           "    <component type=\"GameStateMachineComponent\" id=\"fh2dotnet_travel_flow\">\r\n" +
                           $"      <property id=\"TargetFlow\" value=\"{state}\" />\r\n      <property id=\"Autostart\" value=\"true\" />\r\n" +
@@ -98,6 +99,7 @@ public static unsafe partial class World
     public static bool TravelTo(GameMap map)
     {
         if (map is not (GameMap.Mainland or GameMap.StormIsland)) throw new ArgumentOutOfRangeException(nameof(map));
+        if (Port.IsFF) return false;   // Fast & Furious has one map
         var b = Game.RequireBase("World.TravelTo");
         if (!s_travelPrepared || Map == map || !HookTravel(b)) return false;
         Volatile.Write(ref s_travelWantUntil, Environment.TickCount64 + 30_000);

@@ -121,11 +121,18 @@ jobs:
           # Extracted into the Azimuth folder (next to azimuth.exe):
           #   DWrite.dll                                    the FH2 Mod Platform
           #   fh2-mods/FH2DotNet.dll, fh2-mods/dotnet/...   Platform.NET: hosted .NET mods, the SDK, scripts, the console
+          #   fh2ff-mods/FH2DotNet.dll, fh2ff-mods/dotnet/...  the same, for Forza Horizon 2 Presents Fast & Furious
+          #                                                 (platform 2.10.0 and later loads that game's mods from there)
           #   examples/                                     HelloMod, hosted and NativeAOT
           #   sdk/FH2ModPlatform.<version>.nupkg            the SDK, for mod projects
           set -e
           cp README.md CHANGELOG.md dist/
           if [ -e dist/d3dcompiler_47.dll ]; then echo "::error::d3dcompiler_47.dll must not ship"; exit 1; fi
+          rm -rf dist/fh2ff-mods
+          cp -r dist/fh2-mods dist/fh2ff-mods
+          for f in fh2-mods/FH2DotNet.dll fh2-mods/dotnet/FH2ModPlatform.dll fh2ff-mods/FH2DotNet.dll fh2ff-mods/dotnet/FH2ModPlatform.dll; do
+            [ -f "dist/$f" ] || { echo "::error::dist/$f is missing"; exit 1; }
+          done
           (cd dist && find . -type f | sort)
 
       - name: Zip
